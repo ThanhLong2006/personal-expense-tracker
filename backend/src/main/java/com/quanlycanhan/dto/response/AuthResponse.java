@@ -28,8 +28,13 @@ public class AuthResponse {
         private Long id;
         private String email;
         private String fullName;
+        private String phone;
+        private String avatar;
+        private String avatarUrl;
         private String role;
         private Boolean twoFactorEnabled;
+        private String theme;
+        private String language;
     }
 }
 

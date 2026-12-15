@@ -10,14 +10,20 @@ export interface UserProfile {
   fullName: string
   phone?: string
   avatar?: string
+  avatarUrl?: string
   role: 'USER' | 'ADMIN'
   twoFactorEnabled: boolean
+  theme?: 'light' | 'dark'
+  language?: 'vi' | 'en'
+  createdAt?: string
 }
 
 export interface UpdateProfileRequest {
   fullName?: string
   phone?: string
   avatar?: string
+  theme?: 'light' | 'dark'
+  language?: 'vi' | 'en'
 }
 
 export interface ChangePasswordRequest {
@@ -55,3 +61,23 @@ export const uploadAvatar = async (file: File) => {
   return response.data
 }
 
+// 2FA setup
+export const setupTwoFactor = async () => {
+  const response = await api.post('/users/me/2fa/setup')
+  return response.data
+}
+
+export const enableTwoFactor = async (secret: string, code: string) => {
+  const response = await api.post('/users/me/2fa/enable', { secret, code })
+  return response.data
+}
+
+export const disableTwoFactor = async (password?: string) => {
+  const response = await api.post('/users/me/2fa/disable', password ? { password } : {})
+  return response.data
+}
+
+export const deleteAccount = async () => {
+  const response = await api.delete('/users/me')
+  return response.data
+}

@@ -1,13 +1,8 @@
-/**
- * Admin Dashboard - Trang quản trị hệ thống
- * GIAO DIỆN: Giống Dashboard user (galaxy background, professional design)
- * LOGIC: Từ code admin (document index 9) - Giữ nguyên 100%
- * MÀU SẮC: Teal/Cyan cho admin (thay vì blue)
- */
-
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { motion } from "framer-motion";
+import * as XLSX from "xlsx";
+import toast from "react-hot-toast";
 import {
   format,
   startOfMonth,
@@ -39,6 +34,7 @@ import {
   type User,
   type Transaction,
 } from "../../api/admin";
+import CategoryIcon from "../../components/categories/CategoryIcon";
 import {
   FaUsers,
   FaMoneyBillWave,
@@ -49,25 +45,18 @@ import {
   FaCheckCircle,
 } from "react-icons/fa";
 
-/**
- * LOGIC TỪ CODE 9 - GIỮ NGUYÊN 100%
- */
 const AdminDashboard = () => {
-  const [dateRange, setDateRange] = useState<"week" | "month" | "year" | "all">(
-    "month"
-  );
+  const [dateRange, setDateRange] = useState<"week" | "month" | "year" | "all">("month");
 
-  // Query: Lấy thống kê hệ thống
   const { data: stats, isLoading: statsLoading } = useQuery<SystemStatistics>({
     queryKey: ["admin", "statistics"],
     queryFn: async () => {
       const response = await getSystemStatistics();
       return response.data;
     },
-    refetchInterval: 30000, // Refresh every 30 seconds
+    refetchInterval: 30000,
   });
 
-  // Query: Lấy top users (theo số transactions)
   const { data: topUsers } = useQuery<User[]>({
     queryKey: ["admin", "top-users"],
     queryFn: async () => {
@@ -76,7 +65,6 @@ const AdminDashboard = () => {
     },
   });
 
-  // Query: Lấy recent transactions
   const { data: recentTransactions } = useQuery<Transaction[]>({
     queryKey: ["admin", "recent-transactions"],
     queryFn: async () => {
@@ -85,7 +73,23 @@ const AdminDashboard = () => {
     },
   });
 
-  // Query: Lấy thống kê theo thời gian
+  const { data: todayStats } = useQuery({
+    queryKey: ["admin", "today-stats"],
+    queryFn: async () => {
+      const todayStr = format(new Date(), "yyyy-MM-dd");
+      const res = await getAllTransactions({
+        startDate: todayStr,
+        endDate: todayStr,
+        size: 1000,
+      });
+      const txs = (res.data?.content || []) as Transaction[];
+      return {
+        count: res.data?.totalElements ?? txs.length,
+        totalAmount: txs.reduce((s, t) => s + Number(t.amount || 0), 0),
+      };
+    },
+  });
+
   const { data: timeStats } = useQuery({
     queryKey: ["admin", "time-stats", dateRange],
     queryFn: async () => {
@@ -95,10 +99,7 @@ const AdminDashboard = () => {
 
       switch (dateRange) {
         case "week":
-          startDate = format(
-            startOfWeek(now, { weekStartsOn: 1 }),
-            "yyyy-MM-dd"
-          );
+          startDate = format(startOfWeek(now, { weekStartsOn: 1 }), "yyyy-MM-dd");
           endDate = format(endOfWeek(now, { weekStartsOn: 1 }), "yyyy-MM-dd");
           break;
         case "month":
@@ -114,108 +115,85 @@ const AdminDashboard = () => {
           endDate = format(now, "yyyy-MM-dd");
       }
 
-      const [usersResponse, transactionsResponse] = await Promise.all([
-        getUsers({ size: 1000 }),
-        getAllTransactions({ startDate, endDate, size: 1000 }),
-      ]);
+      const transactionsResponse = await getAllTransactions({
+        startDate,
+        endDate,
+        size: 1000,
+      });
+      const transactions = (transactionsResponse.data?.content || []) as Transaction[];
+      const data: Record<string, number> = {};
 
-      const users = usersResponse.data?.content || [];
-      const transactions = transactionsResponse.data?.content || [];
+      transactions.forEach((t) => {
+        const date = new Date(t.transactionDate);
+        const key =
+          dateRange === "week"
+            ? format(date, "EEEE", { locale: vi })
+            : dateRange === "month"
+            ? format(date, "dd/MM")
+            : format(date, "MM/yyyy");
+        data[key] = (data[key] || 0) + Number(t.amount || 0);
+      });
 
-      // Calculate daily/weekly/monthly stats
-      const chartData = calculateChartData(transactions, dateRange);
+      const chartData = Object.entries(data).map(([name, value]) => ({ name, value }));
 
       return {
-        totalUsers: users.length,
+        transactions,
         totalTransactions: transactions.length,
-        totalAmount: transactions.reduce(
-          (sum: number, t: Transaction) => sum + (Number(t.amount) || 0),
-          0
-        ),
+        totalAmount: transactions.reduce((sum, t) => sum + (Number(t.amount) || 0), 0),
         chartData,
       };
     },
   });
 
-  const calculateChartData = (
-    transactions: Transaction[],
-    range: "week" | "month" | "year" | "all"
-  ) => {
-    const data: Record<string, number> = {};
-
-    transactions.forEach((t) => {
-      const date = new Date(t.transactionDate);
-      let key: string;
-
-      switch (range) {
-        case "week":
-          key = format(date, "EEEE", { locale: vi });
-          break;
-        case "month":
-          key = format(date, "dd/MM");
-          break;
-        case "year":
-          key = format(date, "MM/yyyy");
-          break;
-        default:
-          key = format(date, "MM/yyyy");
-      }
-
-      data[key] = (data[key] || 0) + Number(t.amount || 0);
-    });
-
-    return Object.entries(data)
-      .map(([name, value]) => ({ name, value }))
-      .sort((a, b) => {
-        if (range === "week") {
-          const order = [
-            "Thứ Hai",
-            "Thứ Ba",
-            "Thứ Tư",
-            "Thứ Năm",
-            "Thứ Sáu",
-            "Thứ Bảy",
-            "Chủ nhật",
-          ];
-          return order.indexOf(a.name) - order.indexOf(b.name);
-        }
-        return a.name.localeCompare(b.name);
-      });
+  const handleExportReport = () => {
+    const txs = timeStats?.transactions || recentTransactions || [];
+    if (txs.length === 0) {
+      toast.error("Chưa có giao dịch để xuất báo cáo");
+      return;
+    }
+    const rows = txs.map((t) => ({
+      ID: t.id,
+      User: t.userFullName || t.userEmail || `User #${t.userId || "-"}`,
+      Ngày: t.transactionDate,
+      "Danh mục": t.category?.name || "",
+      "Số tiền": t.amount,
+      "Ghi chú": t.note || "",
+    }));
+    const ws = XLSX.utils.json_to_sheet(rows);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, "AdminBaoCao");
+    XLSX.writeFile(wb, `admin-bao-cao-${format(new Date(), "yyyy-MM-dd")}.xlsx`);
+    toast.success("Đã xuất báo cáo Excel!");
   };
 
-  const formatCurrency = (value: number) => {
-    return new Intl.NumberFormat("vi-VN", {
+  const formatCurrency = (value: number) =>
+    new Intl.NumberFormat("vi-VN", {
       style: "currency",
       currency: "VND",
       maximumFractionDigits: 0,
     }).format(value);
-  };
 
-  const formatDate = (dateString: string) => {
-    return format(new Date(dateString), "dd/MM/yyyy HH:mm", { locale: vi });
-  };
+  const formatDate = (dateString: string) =>
+    format(new Date(dateString), "dd/MM/yyyy", { locale: vi });
 
-  const formatNumber = (val: number) =>
-    new Intl.NumberFormat("vi-VN").format(val);
+  const formatNumber = (val: number) => new Intl.NumberFormat("vi-VN").format(val);
 
   return (
-    <div className="space-y-6 lg:mr-32 pl-6">
-      {/* Header - Giống Dashboard User */}
-      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 pt-[10px]">
-        <div className="mb-8">
-          <h1 className="text-3xl font-bold mb-2 text-slate-800 tracking-tight">
+    <div className="space-y-6 w-full min-w-0">
+      {/* Header */}
+      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 pt-2">
+        <div>
+          <h1 className="text-3xl font-bold mb-2 text-slate-800 dark:text-white tracking-tight">
             Bảng điều khiển Admin
           </h1>
-
-          <div className="flex items-center gap-2 group">
+          <div className="flex items-center gap-2">
             <span className="relative flex h-2 w-2">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-teal-500 opacity-75"></span>
-              <span className="relative inline-flex rounded-full h-2 w-2 bg-teal-500"></span>
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-sky-500 opacity-75"></span>
+              <span className="relative inline-flex rounded-full h-2 w-2 bg-sky-500"></span>
             </span>
-
             <span className="text-[13px] font-medium text-slate-400">
-              Cập nhật lúc:
-              <span className="text-slate-600 font-bold ml-1 italic group-hover:text-teal-500 transition-colors">
+              Cập nhật lúc:{" "}
+              <span className="text-slate-600 dark:text-slate-200 font-bold italic">
                 {format(new Date(), "HH:mm:ss", { locale: vi })}
               </span>
             </span>
@@ -223,529 +201,339 @@ const AdminDashboard = () => {
         </div>
       </div>
 
-      {/* Stats Cards - Galaxy Style, Teal Colors */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
-        {/* Card 1: Total Users */}
+      {/* Stats Cards */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
         <motion.div
-          initial={{ opacity: 0, y: 20 }}
+          initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
-          className="bg-white border border-slate-300 rounded-2xl p-6 hover:shadow-sm transition-shadow"
+          className="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl p-6 shadow-sm"
         >
-          <div className="flex items-start justify-between mb-4">
-            <div className="w-12 h-12 rounded-xl bg-white flex items-center justify-center">
-              <FaUsers className="text-teal-400 text-xl" />
-            </div>
+          <div className="w-12 h-12 rounded-xl bg-sky-50 dark:bg-sky-950/40 flex items-center justify-center mb-4">
+            <FaUsers className="text-sky-500 text-xl" />
           </div>
-
-          <div className="space-y-1">
-            <p className="text-xs font-semibold text-teal-400 uppercase tracking-wider">
-              Tổng Users
-            </p>
-            <p className="text-3xl font-black text-slate-800">
-              {statsLoading ? "..." : formatNumber(stats?.totalUsers || 0)}
-            </p>
-            <p className="text-xs text-slate-400">
-              <span className="font-semibold text-green-500">
-                {stats?.activeUsers || 0}
-              </span>{" "}
-              đang hoạt động
-            </p>
-          </div>
+          <p className="text-xs font-semibold text-sky-500 uppercase tracking-wider">Tổng Users</p>
+          <p className="text-3xl font-black text-slate-800 dark:text-white">
+            {statsLoading ? "..." : formatNumber(stats?.totalUsers || 0)}
+          </p>
+          <p className="text-xs text-slate-400 mt-1">
+            <span className="font-semibold text-green-500">{stats?.activeUsers || 0}</span> đang hoạt động
+          </p>
         </motion.div>
 
-        {/* Card 2: Total Transactions */}
         <motion.div
-          initial={{ opacity: 0, y: 20 }}
+          initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.05 }}
-          className="bg-white border border-slate-300 rounded-2xl p-6 hover:shadow-sm transition-shadow"
+          className="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl p-6 shadow-sm"
         >
-          <div className="flex items-start justify-between mb-4">
-            <div className="w-12 h-12 rounded-xl bg-white flex items-center justify-center">
-              <FaMoneyBillWave className="text-teal-400 text-xl" />
-            </div>
+          <div className="w-12 h-12 rounded-xl bg-sky-50 dark:bg-sky-950/40 flex items-center justify-center mb-4">
+            <FaMoneyBillWave className="text-sky-500 text-xl" />
           </div>
-
-          <div className="space-y-1">
-            <p className="text-xs font-semibold text-teal-400 uppercase tracking-wider">
-              Tổng Giao dịch
-            </p>
-            <p className="text-3xl font-black text-slate-800">
-              {statsLoading
-                ? "..."
-                : formatNumber(stats?.totalTransactions || 0)}
-            </p>
-            <p className="text-xs text-slate-400">Trong hệ thống</p>
-          </div>
+          <p className="text-xs font-semibold text-sky-500 uppercase tracking-wider">Tổng Giao dịch</p>
+          <p className="text-3xl font-black text-slate-800 dark:text-white">
+            {statsLoading ? "..." : formatNumber(stats?.totalTransactions || 0)}
+          </p>
+          <p className="text-xs text-slate-400 mt-1">Trong hệ thống</p>
         </motion.div>
 
-        {/* Card 3: Total Amount */}
         <motion.div
-          initial={{ opacity: 0, y: 20 }}
+          initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.1 }}
-          className="bg-white border border-slate-300 rounded-2xl p-6 hover:shadow-sm transition-shadow"
+          className="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl p-6 shadow-sm"
         >
-          <div className="flex items-start justify-between mb-4">
-            <div className="w-12 h-12 rounded-xl bg-white flex items-center justify-center">
-              <FaChartLine className="text-teal-400 text-xl" />
-            </div>
+          <div className="w-12 h-12 rounded-xl bg-sky-50 dark:bg-sky-950/40 flex items-center justify-center mb-4">
+            <FaChartLine className="text-sky-500 text-xl" />
           </div>
-
-          <div className="space-y-1">
-            <p className="text-xs font-semibold text-teal-400 uppercase tracking-wider">
-              Tổng Số dư
-            </p>
-            <p className="text-2xl font-black text-slate-800">
-              {statsLoading
-                ? "..."
-                : formatCurrency(Number(stats?.totalAmount || 0))}
-            </p>
-            <p className="text-xs text-slate-400">Tất cả giao dịch</p>
-          </div>
+          <p className="text-xs font-semibold text-sky-500 uppercase tracking-wider">Tổng Số tiền</p>
+          <p className="text-2xl font-black text-slate-800 dark:text-white">
+            {statsLoading ? "..." : formatCurrency(Number(stats?.totalAmount || 0))}
+          </p>
+          <p className="text-xs text-slate-400 mt-1">Tất cả giao dịch</p>
         </motion.div>
 
-        {/* Card 4: Today Stats */}
         <motion.div
-          initial={{ opacity: 0, y: 20 }}
+          initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.15 }}
-          className="bg-white border border-slate-300 rounded-2xl p-6 hover:shadow-sm transition-shadow"
+          className="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl p-6 shadow-sm"
         >
-          <div className="flex items-start justify-between mb-4">
-            <div className="w-12 h-12 rounded-xl bg-white flex items-center justify-center">
-              <FaClock className="text-teal-400 text-xl" />
-            </div>
+          <div className="w-12 h-12 rounded-xl bg-sky-50 dark:bg-sky-950/40 flex items-center justify-center mb-4">
+            <FaClock className="text-sky-500 text-xl" />
           </div>
-
-          <div className="space-y-1">
-            <p className="text-xs font-semibold text-teal-400 uppercase tracking-wider">
-              Hôm nay
-            </p>
-            <p className="text-3xl font-black text-slate-800">
-              {formatNumber(timeStats?.totalTransactions || 0)}
-            </p>
-            <p className="text-xs text-slate-400">
-              {formatCurrency(timeStats?.totalAmount || 0)}
-            </p>
-          </div>
+          <p className="text-xs font-semibold text-sky-500 uppercase tracking-wider">Hôm nay</p>
+          <p className="text-3xl font-black text-slate-800 dark:text-white">
+            {formatNumber(todayStats?.count || 0)}
+          </p>
+          <p className="text-xs text-slate-400 mt-1">
+            {formatCurrency(todayStats?.totalAmount || 0)}
+          </p>
         </motion.div>
       </div>
+
       {/* Actions */}
       <div className="flex items-center gap-3 flex-wrap justify-end">
-        {/* Date Range Selector */}
-        <div className="flex items-center gap-2 bg-white rounded-xl p-1 border-2 border-slate-200 shadow-sm">
-          <button
-            onClick={() => setDateRange("week")}
-            className={`px-4 py-2 rounded-3xl text-sm font-medium transition-all duration-200 ${
-              dateRange === "week"
-                ? "bg-teal-500 text-white shadow-md"
-                : "text-slate-600 hover:bg-slate-50"
-            }`}
-          >
-            Tuần
-          </button>
-          <button
-            onClick={() => setDateRange("month")}
-            className={`px-4 py-2 rounded-3xl text-sm font-medium transition-all duration-200 ${
-              dateRange === "month"
-                ? "bg-teal-500 text-white shadow-md"
-                : "text-slate-600 hover:bg-slate-50"
-            }`}
-          >
-            Tháng
-          </button>
-          <button
-            onClick={() => setDateRange("year")}
-            className={`px-4 py-2 rounded-3xl text-sm font-medium transition-all duration-200 ${
-              dateRange === "year"
-                ? "bg-teal-500 text-white shadow-md"
-                : "text-slate-600 hover:bg-slate-50"
-            }`}
-          >
-            Năm
-          </button>
-          <button
-            onClick={() => setDateRange("all")}
-            className={`px-4 py-2 rounded-3xl text-sm font-medium transition-all duration-200 ${
-              dateRange === "all"
-                ? "bg-teal-500 text-white shadow-md"
-                : "text-slate-600 hover:bg-slate-50"
-            }`}
-          >
-            Tất cả
-          </button>
+        <div className="flex items-center gap-1 bg-white dark:bg-slate-800 rounded-xl p-1 border-2 border-slate-200 dark:border-slate-700 shadow-sm">
+          {(["week", "month", "year", "all"] as const).map((r) => (
+            <button
+              type="button"
+              key={r}
+              onClick={() => setDateRange(r)}
+              className={`px-4 py-1.5 rounded-lg text-sm font-medium transition-all ${
+                dateRange === r
+                  ? "bg-sky-500 text-white shadow-sm"
+                  : "text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700"
+              }`}
+            >
+              {r === "week" ? "Tuần" : r === "month" ? "Tháng" : r === "year" ? "Năm" : "Tất cả"}
+            </button>
+          ))}
         </div>
 
-        <button className="btn border-none bg-slate-200 hover:bg-orange-500 hover:text-white text-slate-700 gap-2 transition-all duration-300 shadow-sm">
+        <button
+          type="button"
+          onClick={handleExportReport}
+          className="btn border-none bg-[#0EA5E9] hover:bg-[#0284C7] text-white gap-2 transition-all shadow-sm"
+        >
           <FaDownload size={14} />
-          <span className="font-bold">Export</span>
+          <span className="font-bold">Export Excel</span>
         </button>
       </div>
-      {/* Transaction Trend Chart - Full Width */}
+
+      {/* Trend Chart - Fluid Width */}
       <motion.div
-        initial={{ opacity: 0, y: 20 }}
+        initial={{ opacity: 0, y: 16 }}
         animate={{ opacity: 1, y: 0 }}
-        className="bg-gradient-to-r from-slate-100/60 via-teal-100/40 to-cyan-100/40 backdrop-blur-md border border-white/40 rounded-[1.5rem] shadow-sm overflow-hidden relative"
-        style={{ width: "1150px" }}
+        className="w-full min-w-0 bg-gradient-to-r from-slate-100/70 via-sky-100/40 to-slate-100/40 dark:from-slate-800 dark:via-slate-800 dark:to-slate-900 border border-white/40 dark:border-slate-700 rounded-[1.5rem] shadow-sm p-6"
       >
-        <div className="absolute inset-0 bg-gradient-to-r from-teal-200/12 via-cyan-200/12 to-blue-200/12"></div>
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-teal-300/6 via-transparent to-transparent"></div>
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_bottom_right,_var(--tw-gradient-stops))] from-cyan-300/6 via-transparent to-transparent"></div>
+        <div className="flex items-center justify-between mb-4">
+          <h2 className="text-xl font-bold text-slate-800 dark:text-white tracking-tight">
+            Giao dịch theo thời gian
+          </h2>
+          <span className="text-xs text-slate-500 dark:text-slate-400">
+            {dateRange === "week" && "7 ngày gần đây"}
+            {dateRange === "month" && "Tháng này"}
+            {dateRange === "year" && "Năm nay"}
+            {dateRange === "all" && "12 tháng gần đây"}
+          </span>
+        </div>
 
-        <div className="flex flex-col gap-4 relative z-10 p-6">
-          <div className="flex items-center justify-between">
-            <h2 className="text-xl font-bold text-slate-800 tracking-tight">
-              Giao dịch theo thời gian
-            </h2>
-            <div className="flex items-center gap-2">
-              <span className="text-xs text-slate-500">
-                {dateRange === "week" && "7 ngày gần đây"}
-                {dateRange === "month" && "Tháng này"}
-                {dateRange === "year" && "Năm nay"}
-                {dateRange === "all" && "12 tháng gần đây"}
-              </span>
-            </div>
-          </div>
-
-          <div className="h-[300px]">
-            <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={timeStats?.chartData || []}>
-                <defs>
-                  <linearGradient id="colorValue" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#14b8a6" stopOpacity={0.3} />
-                    <stop offset="95%" stopColor="#14b8a6" stopOpacity={0} />
-                  </linearGradient>
-                </defs>
-                <CartesianGrid
-                  strokeDasharray="3 3"
-                  vertical={false}
-                  stroke="#f1f5f9"
-                />
-                <XAxis
-                  dataKey="name"
-                  axisLine={false}
-                  tickLine={false}
-                  tick={{ fontSize: 10, fill: "#94a3b8" }}
-                  interval="preserveStartEnd"
-                  minTickGap={20}
-                />
-                <YAxis
-                  axisLine={false}
-                  tickLine={false}
-                  tick={{ fontSize: 10, fill: "#94a3b8" }}
-                  width={60}
-                  tickFormatter={(value) => {
-                    if (value >= 1000000)
-                      return `${(value / 1000000).toFixed(1)} Tr`;
-                    if (value >= 1000) return `${(value / 1000).toFixed(0)} k`;
-                    return value;
-                  }}
-                />
-                <RechartsTooltip
-                  cursor={{ stroke: "#f1f5f9", strokeWidth: 2 }}
-                  contentStyle={{
-                    borderRadius: "16px",
-                    border: "none",
-                    boxShadow: "0 10px 15px -3px rgba(0,0,0,0.1)",
-                    padding: "12px",
-                  }}
-                  formatter={(value: number) => [
-                    formatCurrency(value),
-                    "Tổng tiền",
-                  ]}
-                />
-                <Area
-                  type="monotone"
-                  dataKey="value"
-                  stroke="#14b8a6"
-                  strokeWidth={2}
-                  strokeDasharray="8 4"
-                  fillOpacity={1}
-                  fill="url(#colorValue)"
-                  connectNulls={true}
-                  animationDuration={1000}
-                />
-              </AreaChart>
-            </ResponsiveContainer>
-          </div>
-
-          <div className="flex gap-4 justify-center">
-            <div className="flex items-center gap-1.5">
-              <div className="w-2 h-2 rounded-full bg-teal-500"></div>
-              <span className="text-[10px] font-bold text-slate-500 uppercase">
-                Giao dịch
-              </span>
-            </div>
-          </div>
+        <div className="h-[310px] w-full min-w-0">
+          <ResponsiveContainer width="100%" height="100%">
+            <AreaChart
+              data={timeStats?.chartData || []}
+              margin={{ top: 12, right: 16, left: 10, bottom: 16 }}
+            >
+              <defs>
+                <linearGradient id="adminColorValue" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="5%" stopColor="#0EA5E9" stopOpacity={0.3} />
+                  <stop offset="95%" stopColor="#0EA5E9" stopOpacity={0} />
+                </linearGradient>
+              </defs>
+              <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#cbd5e1" opacity={0.4} />
+              <XAxis
+                dataKey="name"
+                axisLine={false}
+                tickLine={false}
+                tick={{ fontSize: 11, fill: "#64748b" }}
+                minTickGap={16}
+                tickMargin={8}
+              />
+              <YAxis
+                axisLine={false}
+                tickLine={false}
+                tick={{ fontSize: 11, fill: "#64748b" }}
+                width={68}
+                tickFormatter={(value) => {
+                  if (value >= 1000000) return `${(value / 1000000).toFixed(1)} Tr`;
+                  if (value >= 1000) return `${(value / 1000).toFixed(0)} K`;
+                  return value;
+                }}
+              />
+              <RechartsTooltip
+                formatter={(value: number) => [formatCurrency(value), "Tổng tiền"]}
+              />
+              <Area
+                type="monotone"
+                dataKey="value"
+                stroke="#0EA5E9"
+                strokeWidth={2}
+                fillOpacity={1}
+                fill="url(#adminColorValue)"
+              />
+            </AreaChart>
+          </ResponsiveContainer>
         </div>
       </motion.div>
 
-      {/* Bottom Section: Bar Chart + Pie Chart */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Users Statistics Bar Chart */}
-        <motion.div
-          initial={{ opacity: 0, scale: 0.95 }}
-          animate={{ opacity: 1, scale: 1 }}
-          className="bg-gradient-to-r from-slate-100/60 via-teal-100/40 to-cyan-100/40 backdrop-blur-md border border-white/40 rounded-[1.5rem] shadow-sm overflow-hidden relative"
-        >
-          <div className="absolute inset-0 bg-gradient-to-r from-teal-200/12 via-cyan-200/12 to-blue-200/12"></div>
-          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-teal-300/6 via-transparent to-transparent"></div>
+      {/* Bottom Section: Bar + Pie */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 w-full min-w-0">
+        <div className="min-w-0 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-[1.5rem] p-6 shadow-sm">
+          <h3 className="text-xl font-bold text-slate-800 dark:text-white mb-6">
+            Thống kê người dùng
+          </h3>
+          <div className="h-[260px] w-full min-w-0">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart
+                data={[
+                  { name: "Tổng", value: stats?.totalUsers || 0, fill: "#0EA5E9" },
+                  { name: "Hoạt động", value: stats?.activeUsers || 0, fill: "#14B8A6" },
+                  {
+                    name: "Vô hiệu",
+                    value: Math.max(0, (stats?.totalUsers || 0) - (stats?.activeUsers || 0)),
+                    fill: "#F97316",
+                  },
+                ]}
+              >
+                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#cbd5e1" opacity={0.4} />
+                <XAxis dataKey="name" axisLine={false} tickLine={false} />
+                <YAxis axisLine={false} tickLine={false} width={40} />
+                <RechartsTooltip />
+                <Bar dataKey="value" radius={[8, 8, 0, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        </div>
 
-          <div className="relative z-10 p-6">
-            <h3 className="text-xl font-bold text-slate-800 mb-6">
-              Thống kê người dùng
-            </h3>
-
-            <div className="h-[280px]">
+        <div className="min-w-0 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-[1.5rem] p-6 shadow-sm">
+          <h3 className="text-xl font-bold text-slate-800 dark:text-white mb-6">
+            Trạng thái hệ thống
+          </h3>
+          <div className="flex flex-col sm:flex-row items-center gap-6">
+            <div className="w-full sm:w-52 h-[220px] min-w-0">
               <ResponsiveContainer width="100%" height="100%">
-                <BarChart
-                  data={[
-                    {
-                      name: "Tổng",
-                      value: stats?.totalUsers || 0,
-                      fill: "#14b8a6",
-                    },
-                    {
-                      name: "Hoạt động",
-                      value: stats?.activeUsers || 0,
-                      fill: "#10b981",
-                    },
-                    {
-                      name: "Vô hiệu",
-                      value:
-                        (stats?.totalUsers || 0) - (stats?.activeUsers || 0),
-                      fill: "#ef4444",
-                    },
-                  ]}
-                >
-                  <CartesianGrid
-                    strokeDasharray="3 3"
-                    vertical={false}
-                    stroke="#f1f5f9"
+                <PieChart>
+                  <Pie
+                    data={[
+                      { name: "Database", value: 99.9, fill: "#14B8A6" },
+                      { name: "API", value: 99.5, fill: "#0EA5E9" },
+                      { name: "Storage", value: 98.8, fill: "#06b6d4" },
+                    ]}
+                    dataKey="value"
+                    nameKey="name"
+                    cx="50%"
+                    cy="50%"
+                    outerRadius="80%"
+                    innerRadius="48%"
                   />
-                  <XAxis
-                    dataKey="name"
-                    axisLine={false}
-                    tickLine={false}
-                    tick={{ fontSize: 11, fill: "#94a3b8", fontWeight: 600 }}
-                  />
-                  <YAxis
-                    axisLine={false}
-                    tickLine={false}
-                    tick={{ fontSize: 10, fill: "#94a3b8" }}
-                    width={40}
-                  />
-                  <RechartsTooltip
-                    cursor={{ fill: "rgba(241, 245, 249, 0.3)" }}
-                    contentStyle={{
-                      borderRadius: "16px",
-                      border: "none",
-                      boxShadow: "0 10px 15px -3px rgba(0,0,0,0.1)",
-                      padding: "12px",
-                    }}
-                  />
-                  <Bar dataKey="value" radius={[8, 8, 0, 0]} />
-                </BarChart>
+                  <RechartsTooltip formatter={(value: number) => `${value}% Uptime`} />
+                </PieChart>
               </ResponsiveContainer>
             </div>
-          </div>
-        </motion.div>
-
-        {/* System Status Pie Chart */}
-        <motion.div
-          initial={{ opacity: 0, scale: 0.95 }}
-          animate={{ opacity: 1, scale: 1 }}
-          transition={{ delay: 0.1 }}
-          className="bg-gradient-to-r from-slate-100/60 via-teal-100/40 to-cyan-100/40 backdrop-blur-md border border-white/40 rounded-[1.5rem] shadow-sm overflow-hidden relative"
-        >
-          <div className="absolute inset-0 bg-gradient-to-r from-teal-200/12 via-cyan-200/12 to-blue-200/12"></div>
-          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-teal-300/6 via-transparent to-transparent"></div>
-
-          <div className="relative z-10 p-6">
-            <h3 className="text-xl font-bold text-slate-800 mb-6">
-              Trạng thái hệ thống
-            </h3>
-
-            <div className="flex items-start gap-6">
-              <div className="flex-shrink-0">
-                <ResponsiveContainer width={210} height={230}>
-                  <PieChart>
-                    <Pie
-                      data={[
-                        { name: "Database", value: 99.9, fill: "#10b981" },
-                        { name: "API", value: 99.5, fill: "#14b8a6" },
-                        { name: "Storage", value: 98.8, fill: "#06b6d4" },
-                      ]}
-                      dataKey="value"
-                      nameKey="name"
-                      cx="50%"
-                      cy="50%"
-                      outerRadius={110}
-                      innerRadius={55}
-                    />
-                    <RechartsTooltip
-                      formatter={(value: number) => `${value}% Uptime`}
-                    />
-                  </PieChart>
-                </ResponsiveContainer>
+            <div className="flex-1 w-full space-y-3">
+              <div className="flex items-center gap-2 text-sm">
+                <div className="w-3 h-3 rounded-full bg-teal-500"></div>
+                <span className="text-slate-600 dark:text-slate-300 flex-1">Database</span>
+                <span className="font-semibold">99.9%</span>
               </div>
-
-              <div className="flex-1 space-y-3">
-                <div className="flex items-center gap-2 text-sm">
-                  <div className="w-3 h-3 rounded-full bg-green-500"></div>
-                  <span className="text-slate-600 flex-1">Database</span>
-                  <span className="font-medium text-slate-800">99.9%</span>
-                </div>
-                <div className="flex items-center gap-2 text-sm">
-                  <div className="w-3 h-3 rounded-full bg-teal-500"></div>
-                  <span className="text-slate-600 flex-1">API Server</span>
-                  <span className="font-medium text-slate-800">99.5%</span>
-                </div>
-                <div className="flex items-center gap-2 text-sm">
-                  <div className="w-3 h-3 rounded-full bg-cyan-500"></div>
-                  <span className="text-slate-600 flex-1">Storage</span>
-                  <span className="font-medium text-slate-800">98.8%</span>
-                </div>
-
-                <div className="pt-4 border-t border-slate-200">
-                  <div className="flex items-center gap-2 text-xs text-green-600 font-semibold">
-                    <FaCheckCircle />
-                    <span>Tất cả dịch vụ hoạt động tốt</span>
-                  </div>
-                </div>
+              <div className="flex items-center gap-2 text-sm">
+                <div className="w-3 h-3 rounded-full bg-sky-500"></div>
+                <span className="text-slate-600 dark:text-slate-300 flex-1">API Server</span>
+                <span className="font-semibold">99.5%</span>
+              </div>
+              <div className="flex items-center gap-2 text-sm">
+                <div className="w-3 h-3 rounded-full bg-cyan-500"></div>
+                <span className="text-slate-600 dark:text-slate-300 flex-1">Storage</span>
+                <span className="font-semibold">98.8%</span>
+              </div>
+              <div className="pt-4 border-t border-slate-200 dark:border-slate-700 flex items-center gap-2 text-xs text-green-600 font-semibold">
+                <FaCheckCircle />
+                <span>Tất cả dịch vụ hoạt động tốt</span>
               </div>
             </div>
           </div>
-        </motion.div>
+        </div>
       </div>
 
       {/* Top Users & Recent Transactions */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Top Users */}
-        <motion.div
-          initial={{ opacity: 0, x: -20 }}
-          animate={{ opacity: 1, x: 0 }}
-          className="bg-gradient-to-r from-slate-100/60 via-teal-100/40 to-cyan-100/40 backdrop-blur-md border border-white/40 rounded-[1.5rem] shadow-sm overflow-hidden relative"
-        >
-          <div className="absolute inset-0 bg-gradient-to-r from-teal-200/12 via-cyan-200/12 to-blue-200/12"></div>
-          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-teal-300/6 via-transparent to-transparent"></div>
-
-          <div className="relative z-10 p-6">
-            <div className="flex items-center justify-between mb-6">
-              <h3 className="text-xl font-bold text-slate-800">
-                Top Người dùng
-              </h3>
-              <Link
-                to="/admin/users"
-                className="flex items-center gap-2 px-3 py-1.5 text-teal-600 hover:bg-teal-50 rounded-lg font-medium transition-colors text-sm"
-              >
-                <span>Xem tất cả</span>
-                <FaEye size={12} />
-              </Link>
-            </div>
-
-            <div className="space-y-3">
-              {topUsers?.slice(0, 5).map((user, index) => (
-                <Link
-                  key={user.id}
-                  to={`/admin/users/${user.id}`}
-                  className="flex items-center justify-between p-3 rounded-xl hover:bg-white/50 transition-all duration-200 border border-transparent hover:border-slate-200"
-                >
-                  <div className="flex items-center gap-3">
-                    <div className="relative">
-                      <div className="w-10 h-10 rounded-full bg-gradient-to-br from-teal-500 to-cyan-500 flex items-center justify-center text-white font-bold text-sm shadow-md">
-                        {user.fullName?.[0]?.toUpperCase() || "U"}
-                      </div>
-                      <div className="absolute -bottom-1 -right-1 w-4 h-4 rounded-full bg-white border-2 border-white flex items-center justify-center text-[10px] font-bold text-teal-600">
-                        {index + 1}
-                      </div>
-                    </div>
-                    <div>
-                      <p className="font-semibold text-slate-800 text-sm">
-                        {user.fullName}
-                      </p>
-                      <p className="text-xs text-slate-500">{user.email}</p>
-                    </div>
-                  </div>
-                  <span
-                    className={`px-2 py-1 rounded-full text-[10px] font-bold ${
-                      user.status === "ACTIVE"
-                        ? "bg-green-100 text-green-700"
-                        : "bg-red-100 text-red-700"
-                    }`}
-                  >
-                    {user.status === "ACTIVE" ? "Hoạt động" : "Vô hiệu"}
-                  </span>
-                </Link>
-              ))}
-            </div>
+        <div className="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-[1.5rem] p-6 shadow-sm">
+          <div className="flex items-center justify-between mb-5">
+            <h3 className="text-xl font-bold text-slate-800 dark:text-white">Top Người dùng</h3>
+            <Link to="/admin/users" className="text-sky-600 hover:underline text-sm font-medium flex items-center gap-1">
+              Xem tất cả <FaEye size={12} />
+            </Link>
           </div>
-        </motion.div>
-
-        {/* Recent Transactions */}
-        <motion.div
-          initial={{ opacity: 0, x: 20 }}
-          animate={{ opacity: 1, x: 0 }}
-          className="bg-gradient-to-r from-slate-100/60 via-teal-100/40 to-cyan-100/40 backdrop-blur-md border border-white/40 rounded-[1.5rem] shadow-sm overflow-hidden relative"
-        >
-          <div className="absolute inset-0 bg-gradient-to-r from-teal-200/12 via-cyan-200/12 to-blue-200/12"></div>
-          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-teal-300/6 via-transparent to-transparent"></div>
-
-          <div className="relative z-10 p-6">
-            <div className="flex items-center justify-between mb-6">
-              <h3 className="text-xl font-bold text-slate-800">
-                Giao dịch gần đây
-              </h3>
+          <div className="space-y-3">
+            {topUsers?.slice(0, 5).map((user) => (
               <Link
-                to="/admin/transactions"
-                className="flex items-center gap-2 px-3 py-1.5 text-teal-600 hover:bg-teal-50 rounded-lg font-medium transition-colors text-sm"
+                key={user.id}
+                to={`/admin/users/${user.id}`}
+                className="flex items-center justify-between p-3 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-700/40 transition-all border border-transparent hover:border-slate-200 dark:hover:border-slate-700"
               >
-                <span>Xem tất cả</span>
-                <FaEye size={12} />
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-full bg-[#0EA5E9] flex items-center justify-center text-white font-bold text-sm">
+                    {user.fullName?.[0]?.toUpperCase() || "U"}
+                  </div>
+                  <div>
+                    <p className="font-semibold text-slate-800 dark:text-white text-sm">
+                      {user.fullName}
+                    </p>
+                    <p className="text-xs text-slate-500">{user.email}</p>
+                  </div>
+                </div>
+                <span
+                  className={`px-2 py-1 rounded-full text-[10px] font-bold ${
+                    user.status === "ACTIVE"
+                      ? "bg-green-100 text-green-700"
+                      : "bg-red-100 text-red-700"
+                  }`}
+                >
+                  {user.status}
+                </span>
               </Link>
-            </div>
+            ))}
+          </div>
+        </div>
 
-            <div className="space-y-3">
-              {recentTransactions?.slice(0, 5).map((transaction) => (
+        <div className="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-[1.5rem] p-6 shadow-sm">
+          <div className="flex items-center justify-between mb-5">
+            <h3 className="text-xl font-bold text-slate-800 dark:text-white">Giao dịch gần đây</h3>
+            <Link to="/admin/transactions" className="text-sky-600 hover:underline text-sm font-medium flex items-center gap-1">
+              Xem tất cả <FaEye size={12} />
+            </Link>
+          </div>
+          <div className="space-y-3">
+            {recentTransactions?.slice(0, 5).map((transaction) => {
+              const isIncome = transaction.category?.type === "income";
+              return (
                 <div
                   key={transaction.id}
-                  className="flex items-center justify-between p-3 rounded-xl hover:bg-white/50 transition-all duration-200 border border-transparent hover:border-slate-200"
+                  className="flex items-center justify-between p-3 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-700/40 transition-all"
                 >
                   <div className="flex items-center gap-3">
                     <div
-                      className="w-10 h-10 rounded-xl flex items-center justify-center text-lg shadow-sm"
-                      style={{
-                        backgroundColor: `${
-                          transaction.category?.color || "#14b8a6"
-                        }15`,
-                      }}
+                      className={`w-10 h-10 rounded-xl border flex items-center justify-center ${
+                        isIncome
+                          ? "bg-green-50 dark:bg-green-950/40 border-green-200 text-green-600"
+                          : "bg-red-50 dark:bg-red-950/40 border-red-200 text-red-600"
+                      }`}
                     >
-                      <span
-                        style={{
-                          color: transaction.category?.color || "#14b8a6",
-                        }}
-                      >
-                        {transaction.category?.icon || "📁"}
-                      </span>
+                      <CategoryIcon icon={transaction.category?.icon} className="w-4 h-4" />
                     </div>
                     <div>
-                      <p className="font-semibold text-slate-800 text-sm">
+                      <p className="font-semibold text-slate-800 dark:text-white text-sm">
                         {transaction.category?.name || "Không có danh mục"}
                       </p>
                       <p className="text-xs text-slate-500">
+                        {transaction.userFullName || `User #${transaction.userId || "-"}`} •{" "}
                         {formatDate(transaction.transactionDate)}
                       </p>
                     </div>
                   </div>
-                  <p className="font-bold text-teal-600 text-sm">
+                  <p
+                    className={`font-bold text-sm ${
+                      isIncome ? "text-emerald-600" : "text-rose-600"
+                    }`}
+                  >
+                    {isIncome ? "+" : "-"}
                     {formatCurrency(Number(transaction.amount || 0))}
                   </p>
                 </div>
-              ))}
-            </div>
+              );
+            })}
           </div>
-        </motion.div>
+        </div>
       </div>
     </div>
   );

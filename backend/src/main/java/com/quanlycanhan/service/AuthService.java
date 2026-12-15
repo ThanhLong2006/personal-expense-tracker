@@ -18,6 +18,7 @@ import org.springframework.transaction.annotation.Transactional;
 import com.quanlycanhan.dto.request.LoginRequest;
 import com.quanlycanhan.dto.request.RegisterRequest;
 import com.quanlycanhan.dto.response.AuthResponse;
+import com.quanlycanhan.entity.LoginHistory;
 import com.quanlycanhan.entity.User;
 import com.quanlycanhan.entity.User.UserStatus;
 import com.quanlycanhan.exception.BusinessException;
@@ -48,6 +49,8 @@ public class AuthService {
     private final LoginAttemptService loginAttemptService;
     private final TwoFactorService twoFactorService;
     private final RedisTemplate<String, Object> redisTemplate;
+    private final LoginHistoryService loginHistoryService;
+    private final SystemInfoService systemInfoService;
 
     @Value("${jwt.refresh-expiration:604800000}") // 7 ngày mặc định
     private Long refreshExpiration;
@@ -57,6 +60,11 @@ public class AuthService {
      */
     @Transactional
     public void register(RegisterRequest request) {
+        if (systemInfoService != null && !systemInfoService.isRegistrationAllowed()) {
+            throw new BusinessException(ErrorCode.BAD_REQUEST,
+                    "Hệ thống hiện đang tạm khóa chức năng đăng ký tài khoản mới.");
+        }
+
         // 1. Kiểm tra email trùng
         if (userRepository.existsByEmail(request.getEmail())) {
             throw new BusinessException(ErrorCode.EMAIL_ALREADY_USED);
@@ -141,42 +149,76 @@ public class AuthService {
      */
     @Transactional
     public AuthResponse login(LoginRequest request) {
+        return login(request, null, null);
+    }
+
+    /**
+     * ĐĂNG NHẬP KÈM GHI NHẬN LỊCH SỬ ĐĂNG NHẬP (IP, User-Agent)
+     */
+    @Transactional
+    public AuthResponse login(LoginRequest request, String ipAddress, String userAgent) {
+        String email = request.getEmail();
+
         // Kiểm tra khóa tài khoản
-        if (loginAttemptService.isAccountLocked(request.getEmail())) {
+        if (loginAttemptService.isAccountLocked(email)) {
+            recordHistory(null, email, null, null, LoginHistory.LoginStatus.LOCKED,
+                    "Tài khoản đang bị khóa tạm thời do đăng nhập sai nhiều lần", ipAddress, userAgent);
             throw new BusinessException(ErrorCode.ACCOUNT_TEMPORARILY_LOCKED);
         }
 
         // Load user
-        User user = userRepository.findByEmail(request.getEmail())
-                .orElseThrow(() -> new BusinessException(ErrorCode.INVALID_CREDENTIALS));
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> {
+                    recordHistory(null, email, null, null, LoginHistory.LoginStatus.FAILED,
+                            "Email không tồn tại trong hệ thống", ipAddress, userAgent);
+                    return new BusinessException(ErrorCode.INVALID_CREDENTIALS);
+                });
 
         // ← KIỂM TRA USER ĐÃ ACTIVE CHƯA – QUAN TRỌNG NHẤT!!!
         if (user.getStatus() != UserStatus.ACTIVE) {
+            String reason = switch (user.getStatus()) {
+                case PENDING -> "Tài khoản chưa kích hoạt OTP";
+                case DISABLED -> "Tài khoản đã bị quản trị viên vô hiệu hóa";
+                case LOCKED -> "Tài khoản đang bị khóa";
+                default -> "Trạng thái tài khoản không hợp lệ";
+            };
+            recordHistory(user.getId(), user.getEmail(), user.getFullName(),
+                    user.getRole() != null ? user.getRole().name() : null,
+                    LoginHistory.LoginStatus.BLOCKED, reason, ipAddress, userAgent);
             throw new BusinessException(ErrorCode.ACCOUNT_NOT_ACTIVATED);
         }
 
         try {
             authenticationManager.authenticate(
-                new UsernamePasswordAuthenticationToken(request.getEmail(), request.getPassword())
+                new UsernamePasswordAuthenticationToken(email, request.getPassword())
             );
         } catch (BadCredentialsException e) {
-            loginAttemptService.recordFailedLogin(request.getEmail());
+            loginAttemptService.recordFailedLogin(email);
+            recordHistory(user.getId(), user.getEmail(), user.getFullName(),
+                    user.getRole() != null ? user.getRole().name() : null,
+                    LoginHistory.LoginStatus.FAILED, "Sai mật khẩu", ipAddress, userAgent);
             throw new BusinessException(ErrorCode.INVALID_CREDENTIALS);
         }
 
         // Kiểm tra 2FA
-        if (user.getTwoFactorEnabled() && user.getTwoFactorSecret() != null) {
+        if (Boolean.TRUE.equals(user.getTwoFactorEnabled()) && user.getTwoFactorSecret() != null) {
             if (request.getTotpCode() == null || request.getTotpCode().trim().isEmpty()) {
+                recordHistory(user.getId(), user.getEmail(), user.getFullName(),
+                        user.getRole() != null ? user.getRole().name() : null,
+                        LoginHistory.LoginStatus.FAILED, "Thiếu mã xác thực 2FA", ipAddress, userAgent);
                 throw new BusinessException(ErrorCode.OTP_REQUIRED);
             }
             if (!twoFactorService.verifyTotp(user.getTwoFactorSecret(), request.getTotpCode())) {
+                recordHistory(user.getId(), user.getEmail(), user.getFullName(),
+                        user.getRole() != null ? user.getRole().name() : null,
+                        LoginHistory.LoginStatus.FAILED, "Mã xác thực 2FA không đúng", ipAddress, userAgent);
                 throw new BusinessException(ErrorCode.OTP_INVALID_OR_EXPIRED);
             }
         }
 
-        loginAttemptService.resetFailedLoginAttempts(request.getEmail());
+        loginAttemptService.resetFailedLoginAttempts(email);
 
-        UserDetails userDetails = userDetailsService.loadUserByUsername(request.getEmail());
+        UserDetails userDetails = userDetailsService.loadUserByUsername(email);
         String accessToken = jwtService.generateToken(userDetails);
 
         // Tạo refresh token và lưu vào Redis để hỗ trợ refresh token rotation
@@ -187,6 +229,10 @@ public class AuthService {
         );
         saveRefreshToken(user.getEmail(), refreshToken);
 
+        recordHistory(user.getId(), user.getEmail(), user.getFullName(),
+                user.getRole() != null ? user.getRole().name() : null,
+                LoginHistory.LoginStatus.SUCCESS, null, ipAddress, userAgent);
+
         return AuthResponse.builder()
                 .token(accessToken)
                 .refreshToken(refreshToken)
@@ -195,10 +241,32 @@ public class AuthService {
                         .id(user.getId())
                         .email(user.getEmail())
                         .fullName(user.getFullName())
-                        .role(user.getRole().name())
+                        .phone(user.getPhone())
+                        .avatar(user.getAvatar())
+                        .avatarUrl(user.getAvatar())
+                        .role(user.getRole() != null ? user.getRole().name() : "USER")
                         .twoFactorEnabled(user.getTwoFactorEnabled())
+                        .theme(user.getTheme())
+                        .language(user.getLanguage())
                         .build())
                 .build();
+    }
+
+    private void recordHistory(
+            Long userId,
+            String email,
+            String fullName,
+            String role,
+            LoginHistory.LoginStatus status,
+            String failureReason,
+            String ipAddress,
+            String userAgent
+    ) {
+        if (loginHistoryService != null) {
+            loginHistoryService.recordLoginAttempt(
+                    userId, email, fullName, role, status, failureReason, ipAddress, userAgent
+            );
+        }
     }
 
     @Transactional(readOnly = true)
@@ -245,8 +313,13 @@ public class AuthService {
                 .id(user.getId())
                 .email(user.getEmail())
                 .fullName(user.getFullName())
+                .phone(user.getPhone())
+                .avatar(user.getAvatar())
+                .avatarUrl(user.getAvatar())
                 .role(user.getRole().name())
                 .twoFactorEnabled(user.getTwoFactorEnabled())
+                .theme(user.getTheme())
+                .language(user.getLanguage())
                 .build())
             .build();
     }

@@ -2,6 +2,8 @@ package com.quanlycanhan.entity;
 
 import jakarta.persistence.*;
 import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -30,6 +32,7 @@ import java.util.List;
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
+@JsonIgnoreProperties(ignoreUnknown = true)
 public class Category {
 
     @Id
@@ -43,6 +46,12 @@ public class Category {
     @JoinColumn(name = "user_id")
     @JsonIgnore
     private User user;
+
+    @Transient
+    @JsonProperty("userId")
+    public Long getOwnerUserId() {
+        return user != null ? user.getId() : null;
+    }
 
     /**
      * Tên danh mục (ví dụ: "Ăn uống", "Đi lại", "Mua sắm")
@@ -122,10 +131,17 @@ public class Category {
     @JsonIgnore
     private Category parent;
 
+    @Transient
+    @JsonProperty("parentId")
+    public Long getParentCategoryId() {
+        return parent != null ? parent.getId() : null;
+    }
+
     /**
      * Danh sách danh mục con
      */
     @OneToMany(mappedBy = "parent", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
+    @JsonIgnore
     @Builder.Default
     private List<Category> children = new ArrayList<>();
 

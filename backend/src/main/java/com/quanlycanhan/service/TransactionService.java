@@ -211,10 +211,24 @@ public class TransactionService {
         return transactionRepository.getTotalAmountByCategoryAndType(userId, startDate, endDate, type);
     }
 
+    @org.springframework.transaction.annotation.Transactional(readOnly = true)
     public Object[] getIncomeAndExpenseTotals(Long userId, LocalDate startDate, LocalDate endDate) {
         Object[] raw = transactionRepository.getIncomeAndExpenseTotals(userId, startDate, endDate);
-        if (raw == null) return new Object[]{BigDecimal.ZERO, BigDecimal.ZERO};
-        return raw;
+        if (raw == null || raw.length == 0) {
+            return new Object[]{BigDecimal.ZERO, BigDecimal.ZERO};
+        }
+        // Spring Data JPA / Hibernate 6 có thể bọc row aggregate trong Object[] lồng nhau
+        if (raw.length == 1 && raw[0] instanceof Object[]) {
+            Object[] inner = (Object[]) raw[0];
+            return new Object[]{
+                inner.length > 0 && inner[0] != null ? inner[0] : BigDecimal.ZERO,
+                inner.length > 1 && inner[1] != null ? inner[1] : BigDecimal.ZERO
+            };
+        }
+        return new Object[]{
+            raw.length > 0 && raw[0] != null ? raw[0] : BigDecimal.ZERO,
+            raw.length > 1 && raw[1] != null ? raw[1] : BigDecimal.ZERO
+        };
     }
 
     /**

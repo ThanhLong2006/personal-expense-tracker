@@ -1,31 +1,36 @@
-import { create } from 'zustand'
-import { persist } from 'zustand/middleware'
-import { UserRole } from '../types/user'
+import { create } from 'zustand';
+import { persist } from 'zustand/middleware';
+import { UserRole } from '../types/user';
 
 /**
  * Interface cho thông tin user
  */
-interface User {
-  id: number
-  email: string
-  fullName: string
-  role: UserRole
-  twoFactorEnabled: boolean
+export interface AuthUser {
+  id: number;
+  email: string;
+  fullName: string;
+  phone?: string;
+  role: UserRole;
+  twoFactorEnabled: boolean;
+  avatar?: string;
   avatarUrl?: string;
+  theme?: 'light' | 'dark';
+  language?: 'vi' | 'en';
 }
 
 /**
  * Interface cho auth state
  */
 interface AuthState {
-  token: string | null
-  refreshToken: string | null
-  user: User | null
-  isAuthenticated: boolean
-  setAuth: (token: string, user: User, refreshToken?: string | null) => void
-  updateAccessToken: (token: string) => void
-  logout: () => void
-  isAdmin: () => boolean
+  token: string | null;
+  refreshToken: string | null;
+  user: AuthUser | null;
+  isAuthenticated: boolean;
+  setAuth: (token: string, user: AuthUser, refreshToken?: string | null) => void;
+  updateUser: (partial: Partial<AuthUser>) => void;
+  updateAccessToken: (token: string) => void;
+  logout: () => void;
+  isAdmin: () => boolean;
 }
 
 /**
@@ -41,40 +46,54 @@ export const useAuthStore = create<AuthState>()(
       user: null,
       isAuthenticated: false,
 
-      // Set authentication (sau khi login thành công)
-      setAuth: (token: string, user: User, _refreshToken?: string | null) => {
+      setAuth: (token: string, user: AuthUser, _refreshToken?: string | null) => {
+        const normalizedUser: AuthUser = {
+          ...user,
+          avatarUrl: user.avatarUrl || user.avatar,
+          avatar: user.avatar || user.avatarUrl,
+        };
         set({
           token,
-          refreshToken: null, // Không lưu vào localStorage nữa, dùng Cookie
-          user,
+          refreshToken: null,
+          user: normalizedUser,
           isAuthenticated: true,
-        })
+        });
       },
 
-      // Update access token only (used by axios interceptor)
+      updateUser: (partial: Partial<AuthUser>) => {
+        const current = get().user;
+        if (!current) return;
+        const avatarVal = partial.avatarUrl ?? partial.avatar ?? current.avatarUrl ?? current.avatar;
+        set({
+          user: {
+            ...current,
+            ...partial,
+            avatarUrl: avatarVal,
+            avatar: avatarVal,
+          },
+        });
+      },
+
       updateAccessToken: (token: string) => {
-        set({ token })
+        set({ token });
       },
 
-      // Logout
       logout: () => {
         set({
           token: null,
           refreshToken: null,
           user: null,
           isAuthenticated: false,
-        })
-        // Xóa các thông tin nhạy cảm khác nếu cần
+        });
       },
 
-      // Kiểm tra có phải admin không
       isAdmin: () => {
-        const { user } = get()
-        return user?.role === UserRole.ADMIN
+        const { user } = get();
+        return user?.role === UserRole.ADMIN;
       },
     }),
     {
-      name: 'auth-storage', // Tên key trong localStorage
+      name: 'auth-storage',
     }
   )
-)
+);

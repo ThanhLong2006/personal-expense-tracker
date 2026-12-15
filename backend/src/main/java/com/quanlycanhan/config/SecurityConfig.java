@@ -91,10 +91,11 @@ public class SecurityConfig {
             // 6. Phân quyền – đặt SAU CORS
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll() // Bắt buộc cho preflight
+                .requestMatchers(HttpMethod.GET, "/files/**").permitAll() // Cho phép hiển thị ảnh hóa đơn/avatar
                 .requestMatchers("/auth/**").permitAll()               // Đăng ký, login, forgot...
                 .requestMatchers("/public/**").permitAll()
                 .requestMatchers("/actuator/health", "/v3/api-docs/**", "/swagger-ui/**").permitAll()
-                .requestMatchers("/api/admin/**").hasRole("ADMIN")
+                .requestMatchers("/admin/**").hasRole("ADMIN")
                 .anyRequest().authenticated()
             )
 

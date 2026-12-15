@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useMutation } from "@tanstack/react-query";
 import { register } from "../../api/auth";
+import { usePublicSystemInfo } from "../../hooks/usePublicSystemInfo";
 import toast from "react-hot-toast";
 
 /**
@@ -9,6 +10,7 @@ import toast from "react-hot-toast";
  */
 const RegisterPage = () => {
   const navigate = useNavigate();
+  const { info: systemInfo, logoSrc } = usePublicSystemInfo();
   const [formData, setFormData] = useState({
     email: "",
     password: "",
@@ -43,9 +45,9 @@ const RegisterPage = () => {
     <div className="max-w-5xl mx-auto mt-16 ">
       <div className="grid grid-cols-1 lg:grid-cols-2 rounded-4xl shadow-2xl overflow-hidden rounded-xl">
         {/* --- Cột trái: Thu hút khách hàng --- */}
-        <div className="bg-gradient-to-r from-blue-400 to-cyan-400  p-14 text-white flex flex-col justify-center space-y-8">
+        <div className="bg-[#0EA5E9]  p-14 text-white flex flex-col justify-center space-y-8">
           <h4 className="text-4xl font-bold leading-tight text-center mx-4 mb-1">
-            Chào mừng đến với MeMe
+            Chào mừng đến với {systemInfo.systemName}
             <br />
             <span className="text-2xl font-semibold mt-4 ">
               Bắt đầu kiểm soát chi tiêu và theo dõi tài chính của bạn chỉ với
@@ -80,15 +82,24 @@ const RegisterPage = () => {
           {/* Logo */}
           <div className="flex justify-center mb-4">
             <img
-              src="/image/z7250212742728_813fa370e59a817418fdc5518650ab30.jpg"
-              alt="Logo"
+              src={logoSrc}
+              alt={systemInfo.systemName}
               className="h-20 w-20 rounded-full object-cover"
+              onError={(e) => {
+                (e.currentTarget as HTMLImageElement).src = "/image/logomeme.png";
+              }}
             />
           </div>
 
           <h1 className="text-4xl font-bold text-center bg-gradient-to-r from-blue-400 to-teal-300 text-transparent bg-clip-text ">
             Đăng ký tài khoản
           </h1>
+
+          {!systemInfo.allowRegistration && (
+            <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm font-medium text-amber-800 text-center">
+              Hệ thống hiện đang tạm khóa chức năng đăng ký tài khoản mới. Vui lòng quay lại sau hoặc liên hệ quản trị viên.
+            </div>
+          )}
 
           <form onSubmit={handleSubmit} className="space-y-6">
             {/* Họ và tên */}

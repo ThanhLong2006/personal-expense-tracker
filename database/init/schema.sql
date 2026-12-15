@@ -66,6 +66,8 @@ CREATE TABLE IF NOT EXISTS transactions (
 CREATE TABLE IF NOT EXISTS notifications (
     id BIGINT AUTO_INCREMENT PRIMARY KEY,
     user_id BIGINT NOT NULL,
+    sender_admin_id BIGINT NULL,
+    sender_name VARCHAR(100) NULL,
     title VARCHAR(200) NOT NULL,
     message VARCHAR(1000) NOT NULL,
     type ENUM('INFO','WARNING','ERROR','SUCCESS') NOT NULL DEFAULT 'INFO',
@@ -75,6 +77,32 @@ CREATE TABLE IF NOT EXISTS notifications (
     CONSTRAINT fk_notifications_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
     INDEX idx_notifications_user_read (user_id, is_read),
     INDEX idx_notifications_created_at (created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS feedbacks (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    user_id BIGINT NULL,
+    sender_name VARCHAR(120) NOT NULL,
+    sender_email VARCHAR(150) NOT NULL,
+    category VARCHAR(100) NULL,
+    subject VARCHAR(250) NOT NULL,
+    device_info VARCHAR(150) NULL,
+    message VARCHAR(2000) NOT NULL,
+    source ENUM('USER_APP','WEBSITE') NOT NULL DEFAULT 'USER_APP',
+    status ENUM('PENDING','REPLIED') NOT NULL DEFAULT 'PENDING',
+    admin_reply VARCHAR(2000) NULL,
+    replied_by_admin_id BIGINT NULL,
+    replied_by_admin_name VARCHAR(120) NULL,
+    replied_at DATETIME NULL,
+    email_sent TINYINT(1) NOT NULL DEFAULT 0,
+    email_error VARCHAR(500) NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    CONSTRAINT fk_feedbacks_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL,
+    INDEX idx_feedback_status (status),
+    INDEX idx_feedback_source (source),
+    INDEX idx_feedback_user (user_id),
+    INDEX idx_feedback_created (created_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS admin_activity_logs (
@@ -92,6 +120,58 @@ CREATE TABLE IF NOT EXISTS admin_activity_logs (
     INDEX idx_admin_logs_action (action),
     INDEX idx_admin_logs_target (target_id, target_type),
     INDEX idx_admin_logs_created_at (created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS system_settings (
+    setting_key VARCHAR(100) NOT NULL PRIMARY KEY,
+    setting_value TEXT NULL,
+    setting_group VARCHAR(50) NOT NULL,
+    description VARCHAR(500) NULL,
+    updated_by_admin_id BIGINT NULL,
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    INDEX idx_system_settings_group (setting_group)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS news_articles (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    slug VARCHAR(220) NOT NULL UNIQUE,
+    title VARCHAR(300) NOT NULL,
+    summary VARCHAR(1000) NULL,
+    content TEXT NOT NULL,
+    category VARCHAR(100) NOT NULL,
+    thumbnail_url VARCHAR(500) NULL,
+    author_name VARCHAR(120) NULL,
+    read_time VARCHAR(50) NULL,
+    tags VARCHAR(300) NULL,
+    featured TINYINT(1) NOT NULL DEFAULT 0,
+    status VARCHAR(20) NOT NULL DEFAULT 'PUBLISHED',
+    views_count BIGINT NOT NULL DEFAULT 0,
+    created_by_admin_id BIGINT NULL,
+    published_at DATETIME NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    INDEX idx_news_status (status),
+    INDEX idx_news_category (category),
+    INDEX idx_news_published_at (published_at),
+    INDEX idx_news_featured (featured)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS login_history (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    user_id BIGINT NULL,
+    email VARCHAR(150) NOT NULL,
+    full_name VARCHAR(120) NULL,
+    role VARCHAR(20) NULL,
+    status VARCHAR(20) NOT NULL,
+    failure_reason VARCHAR(500) NULL,
+    ip_address VARCHAR(64) NULL,
+    user_agent VARCHAR(500) NULL,
+    device_info VARCHAR(150) NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    INDEX idx_login_history_user_id (user_id),
+    INDEX idx_login_history_email (email),
+    INDEX idx_login_history_status (status),
+    INDEX idx_login_history_created_at (created_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Seed roles

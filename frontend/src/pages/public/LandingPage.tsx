@@ -1,6 +1,13 @@
 import { motion } from "framer-motion";
+import { AnimatedBar, AnimatedNumber, AnimatedTextNumber } from "../../components/common/ScrollMotion";
 import { Link } from "react-router-dom";
 import { useState, useEffect } from "react";
+import { useQuery } from "@tanstack/react-query";
+import api from "../../api/axios";
+import { useAuthStore } from "../../store/authStore";
+import CategoryIcon from "../../components/categories/CategoryIcon";
+import { getPublicNews, type NewsArticle } from "../../api/systemInfo";
+import { resolveSystemAssetUrl, usePublicSystemInfo } from "../../hooks/usePublicSystemInfo";
 import {
   BarChart3,
   TrendingUp,
@@ -47,7 +54,39 @@ import {
  * Component LandingPage chính
  */
 const LandingPage = () => {
+  const { isAuthenticated, isAdmin } = useAuthStore();
+  const { info: systemInfo } = usePublicSystemInfo();
   const [scrollY, setScrollY] = useState(0);
+
+  const { data: publicNews = [] } = useQuery<NewsArticle[]>({
+    queryKey: ["public", "news", "landing"],
+    queryFn: async () => {
+      const res = await getPublicNews({ page: 0, size: 3 });
+      return Array.isArray(res?.data?.content) ? res.data.content : [];
+    },
+    staleTime: 60_000,
+    retry: 1,
+  });
+
+  const { data: publicStats } = useQuery({
+    queryKey: ["public", "stats"],
+    queryFn: async () => {
+      const res = await api.get("/public/stats");
+      return res.data?.data || {};
+    },
+    staleTime: 60_000,
+    retry: 1,
+  });
+
+  const { data: publicCategories = [] } = useQuery({
+    queryKey: ["public", "categories"],
+    queryFn: async () => {
+      const res = await api.get("/public/categories");
+      return Array.isArray(res.data?.data) ? res.data.data : [];
+    },
+    staleTime: 60_000,
+    retry: 1,
+  });
 
   useEffect(() => {
     const handleScroll = () => setScrollY(window.scrollY);
@@ -55,13 +94,7 @@ const LandingPage = () => {
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
   const [activeFeature, setActiveFeature] = useState(0);
-  // Dữ liệu thống kê (theo đúng ảnh)
-  const stats = [
-    { value: "+2.5M", label: "Lượt tải" },
-    { value: "37.1k", label: "Reviews" },
-    { value: "Ứng dụng tài chính", label: "Được khuyên dùng" },
-    { value: "4.7 ★", label: "Ratings" },
-  ];
+  void scrollY;
 
   // Features preview
   const features = [
@@ -476,7 +509,7 @@ const LandingPage = () => {
               transition={{ duration: 0.8 }}
             >
               <h3 className="text-3xl md:text-4xl lg:text-5xl font-bold text-white leading-tight mb-6 ml-16">
-                Quản lý chi tiêu MeMe
+                Quản lý chi tiêu {systemInfo.systemName}
               </h3>
               <p className="text-xl md:text-2xl text-white/90 leading-relaxed mb-8 max-w-2xl ml-16">
                 Quản lý chi tiêu cá nhân không dễ dàng, nhưng đội ngũ của chúng
@@ -484,37 +517,46 @@ const LandingPage = () => {
                 đường 10 năm qua!
               </p>
 
-              {/* App Store Buttons */}
-              <div className="flex flex-col sm:flex-row gap-5 mb-12 justify-center lg:justify-start ml-16">
-                {/* Nút App Store */}
-                <a
-                  href="https://apps.apple.com/vn/app/sổ-thu-chi-misa/id123456789" // thay link thật nếu có
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="group flex items-center justify-center text-white px-8 py-4 rounded-2xl transition-all duration-300 hover:scale-105 "
+              {/* Quick Navigation CTA */}
+              <div className="flex flex-wrap gap-3 mb-6 justify-center lg:justify-start ml-16">
+                {isAuthenticated ? (
+                  <>
+                    <Link
+                      to="/dashboard"
+                      className="btn bg-white text-blue-600 hover:bg-blue-50 border-none rounded-xl font-bold shadow-lg gap-2 "
+                    >
+                      Vào Bảng điều khiển
+                      <ArrowRight className="w-4 h-4" />
+                    </Link>
+                    {isAdmin() && (
+                      <Link
+                        to="/admin"
+                        className="btn bg-slate-900/80 hover:bg-slate-900 text-white border border-white/20 rounded-xl font-bold shadow-lg gap-2"
+                      >
+                        Mở Admin Panel
+                        <Shield className="w-4 h-4" />
+                      </Link>
+                    )}
+                  </>
+                ) : (
+                  <>
+                    <Link
+                  to="/register"
+                  className="btn bg-white text-[#0EA5E9] hover:bg-blue-50 border-none rounded-xl font-bold shadow-xl gap-3 ml-4 px-9 py-4 text-base md:text-lg min-h-[56px] transition-all duration-300 hover:scale-105"
                 >
-                  <img
-                    src="https://sothuchi.misa.vn/sites/sothuchi/images/home-v2/app-store.png"
-                    alt="Tải trên App Store"
-                    className="h-12 md:h-14 w-auto"
-                  />
-                </a>
+                  Bắt đầu miễn phí
+                  <ArrowRight className="w-5 h-5" />
+                </Link>
 
-                {/* Nút Google Play */}
-                <a
-                  href="https://play.google.com/store/apps/details?id=com.misa.sothuchi"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="group flex items-center justify-center text-white px-1 py-4 rounded-2xl transition-all duration-300 hover:scale-105 "
+                <Link
+                  to="/login"
+                  className="btn bg-white/15 hover:bg-white/25 text-white border border-white/30 rounded-xl font-semibold px-9 py-4 text-base md:text-lg min-h-[56px] transition-all duration-300 hover:scale-105"
                 >
-                  <img
-                    src="https://sothuchi.misa.vn/sites/sothuchi/images/home-v2/google-play.png"
-                    alt="Tải trên Google Play"
-                    className="h-12 md:h-14 w-auto" // cùng chiều cao với nút App Store
-                  />
-                </a>
+                  Đăng nhập
+                </Link>
+                  </>
+                )}
               </div>
-
               <p className="text-2xl font-semibold text-white ml-16">
                 Tham gia ngay với +2,5 triệu người dùng khác
               </p>
@@ -638,8 +680,21 @@ const LandingPage = () => {
                   alt=""
                   className="absolute right-1/2 top-1/2 -translate-y-1/2 translate-x-[120%] h-32 md:h-40 opacity-80"
                 />
-                <div className="text-3xl md:text-4xl font-bold mb-2">+2.5M</div>
-                <div className="text-sm md:text-base opacity-90">Lượt tải</div>
+                <div className="text-2xl md:text-4xl font-bold mb-3">
+                  {typeof publicStats?.totalUsers === "number" ? (
+                    <AnimatedNumber value={publicStats.totalUsers} />
+                  ) : (
+                    <AnimatedTextNumber text="+2.5M" />
+                  )}
+                </div>
+                <div className="mx-auto mt-1 mb-2 h-1.5 w-20 overflow-hidden rounded-full bg-white/15">
+                  <AnimatedBar percent={92} className="h-full rounded-full bg-cyan-400" />
+                </div>
+                <div className="text-sm md:text-base opacity-90">
+                  {typeof publicStats?.totalUsers === "number"
+                    ? "Người đăng ký"
+                    : "Lượt tải"}
+                </div>
               </motion.div>
 
               {/* Stat 2 */}
@@ -661,8 +716,21 @@ const LandingPage = () => {
                   alt=""
                   className="absolute right-1/2 top-1/2 -translate-y-1/2 translate-x-[120%] h-32 md:h-40 opacity-80"
                 />
-                <div className="text-3xl md:text-4xl font-bold mb-2">37.1k</div>
-                <div className="text-sm md:text-base opacity-90">Reviews</div>
+                <div className="text-3xl md:text-4xl font-bold mb-2">
+                  {typeof publicStats?.totalTransactions === "number" ? (
+                    <AnimatedNumber value={publicStats.totalTransactions} />
+                  ) : (
+                    <AnimatedTextNumber text="37.1k" />
+                  )}
+                </div>
+                <div className="mx-auto mt-1 mb-2 h-1.5 w-20 overflow-hidden rounded-full bg-white/15">
+                  <AnimatedBar percent={86} delay={0.08} className="h-full rounded-full bg-sky-400" />
+                </div>
+                <div className="text-sm md:text-base opacity-90">
+                  {typeof publicStats?.totalTransactions === "number"
+                    ? "Giao dịch ghi nhận"
+                    : "Reviews"}
+                </div>
               </motion.div>
 
               {/* Stat 3 */}
@@ -684,11 +752,20 @@ const LandingPage = () => {
                   alt=""
                   className="absolute right-1/2 top-1/2 -translate-y-1/2 translate-x-[120%] h-32 md:h-40 opacity-80"
                 />
-                <div className="text-xl md:text-1xl font-bold mb-2">
-                  Ứng dụng tài chính
+                <div className="text-3xl md:text-4xl font-bold mb-2">
+                  {typeof publicStats?.systemCategories === "number" ? (
+                    <AnimatedNumber value={publicStats.systemCategories} />
+                  ) : (
+                    "Ứng dụng tài chính"
+                  )}
+                </div>
+                <div className="mx-auto mt-1 mb-2 h-1.5 w-20 overflow-hidden rounded-full bg-white/15">
+                  <AnimatedBar percent={90} delay={0.16} className="h-full rounded-full bg-emerald-400" />
                 </div>
                 <div className="text-sm md:text-base opacity-90">
-                  Được khuyên dùng
+                  {typeof publicStats?.systemCategories === "number"
+                    ? "Danh mục chuẩn"
+                    : "Được khuyên dùng"}
                 </div>
               </motion.div>
 
@@ -711,7 +788,12 @@ const LandingPage = () => {
                   alt=""
                   className="absolute right-1/2 top-1/2 -translate-y-1/2 translate-x-[120%] h-32 md:h-40 opacity-80"
                 />
-                <div className="text-3xl md:text-4xl font-bold mb-2">4.7</div>
+                <div className="text-3xl md:text-4xl font-bold mb-2">
+                  <AnimatedTextNumber text="4.7" />
+                </div>
+                <div className="mx-auto mt-1 mb-2 h-1.5 w-20 overflow-hidden rounded-full bg-white/15">
+                  <AnimatedBar percent={94} delay={0.24} className="h-full rounded-full bg-amber-400" />
+                </div>
                 <div className="text-sm md:text-base opacity-90">
                   Lượt đánh giá
                 </div>
@@ -778,12 +860,12 @@ const LandingPage = () => {
                       {/* Text bên trái */}
                       <div
                         className={`text-left flex-1 transition-all duration-300 ${
-                          isActive ? "text-teal-400" : "text-gray-500"
+                          isActive ? "text-green-400" : "text-gray-500"
                         }`}
                       >
                         <h3
                           className={`text-base font-bold mb-1 transition-all duration-300 ${
-                            isActive ? "text-teal-400" : "text-gray-900"
+                            isActive ? "text-green-400" : "text-gray-900"
                           }`}
                         >
                           {feature.title}
@@ -797,8 +879,8 @@ const LandingPage = () => {
                       <div
                         className={`w-16 h-16 rounded-full flex items-center justify-center text-white shadow-lg flex-shrink-0 transition-all duration-500 ${
                           isActive
-                            ? "bg-gradient-to-br from-teal-300 to-teal-400 shadow-2xl shadow-cyan-400/50 scale-110"
-                            : "bg-gradient-to-br from-cyan-300 to-cyan-400 hover:from-teal-400 hover:to-teal-500"
+                            ? "bg-gradient-to-br from-green-300 to-green-400 scale-110"
+                            : "bg-[#0EA5E9] hover:from-green-400 hover:to-green-500"
                         }`}
                       >
                         <feature.icon
@@ -848,8 +930,8 @@ const LandingPage = () => {
                       <div
                         className={`w-16 h-16 rounded-full flex items-center justify-center text-white shadow-lg flex-shrink-0 transition-all duration-500 ${
                           isActive
-                            ? "bg-gradient-to-br from-teal-300 to-teal-400 shadow-2xl shadow-cyan-400/50 scale-110"
-                            : "bg-gradient-to-br from-cyan-400 to-blue-500 hover:from-teal-400 hover:to-teal-500"
+                             ? "bg-gradient-to-br from-green-300 to-green-400 scale-110"
+                            : "bg-[#0EA5E9] hover:from-green-400 hover:to-green-500"
                         }`}
                       >
                         <feature.icon
@@ -912,7 +994,7 @@ const LandingPage = () => {
             <h2 className="text-5xl font-black text-center mb-12 bg-clip-text text-transparent bg-gradient-to-r from-[#0066FF] to-[#00D4FF]">
               Tính năng nổi bật
             </h2>
-            <p className="text-xl text-base-content/70 max-w-2xl mx-auto">
+            <p className="text-xl text-base-content/70 max-w-2xl mx-auto mt-1">
               Tất cả công cụ bạn cần để quản lý chi tiêu hiệu quả
             </p>
           </motion.div>
@@ -1024,7 +1106,9 @@ const LandingPage = () => {
                 />
               ))}
             </div>
-            <div className="text-lg font-semibold mb-2">+37.1k reviews</div>
+            <div className="text-lg font-semibold mb-2">
+              <AnimatedTextNumber text="+37.1k" /> reviews
+            </div>
             <h2 className="text-3xl md:text-4xl font-bold mb-4">
               Cảm nhận của người dùng
             </h2>
@@ -1094,7 +1178,10 @@ const LandingPage = () => {
               transition={{ delay: 0.1 }}
               className="bg-blue-500 rounded-2xl p-10 text-center"
             >
-              <div className="text-3xl font-bold mb-2">30</div>
+              <div className="text-3xl font-bold mb-2">
+                <AnimatedTextNumber text="30" />
+              </div>
+              
               <div className="text-sm">Năm kinh nghiệm</div>
               <div className="text-xs opacity-80">trong lĩnh vực CNTT</div>
             </motion.div>
@@ -1107,7 +1194,10 @@ const LandingPage = () => {
               transition={{ delay: 0.2 }}
               className="bg-blue-500 rounded-2xl p-10 text-center"
             >
-              <div className="text-3xl font-bold mb-2">20</div>
+              <div className="text-3xl font-bold mb-2">
+                <AnimatedTextNumber text="20" />
+              </div>
+             
               <div className="text-sm">Sản phẩm</div>
               <div className="text-xs opacity-80">có sự hỗ trợ cấp độ MeMe</div>
             </motion.div>
@@ -1120,7 +1210,10 @@ const LandingPage = () => {
               transition={{ delay: 0.3 }}
               className="bg-blue-500 rounded-2xl p-10 text-center"
             >
-              <div className="text-3xl font-bold mb-2">70.000+</div>
+              <div className="text-3xl font-bold mb-2">
+                <AnimatedTextNumber text="70.000+" />
+              </div>
+              
               <div className="text-sm">Đơn vị thành công sử nghiệp</div>
               <div className="text-xs opacity-80">tin dùng sản phẩm MeMe</div>
             </motion.div>
@@ -1133,7 +1226,10 @@ const LandingPage = () => {
               transition={{ delay: 0.4 }}
               className="bg-blue-500 rounded-2xl p-10 text-center"
             >
-              <div className="text-3xl font-bold mb-2">250.000+</div>
+              <div className="text-3xl font-bold mb-2">
+                <AnimatedTextNumber text="250.000+" />
+              </div>
+             
               <div className="text-sm">Doanh nghiệp</div>
               <div className="text-xs opacity-80">tin dùng sản phẩm MeMe</div>
             </motion.div>
@@ -1146,7 +1242,10 @@ const LandingPage = () => {
               transition={{ delay: 0.5 }}
               className="bg-blue-500 rounded-2xl p-10 text-center"
             >
-              <div className="text-3xl font-bold mb-2">500.000+</div>
+              <div className="text-3xl font-bold mb-2">
+                <AnimatedTextNumber text="500.000+" />
+              </div>
+              
               <div className="text-sm">Hộ gia đình & cá nhân</div>
               <div className="text-xs opacity-80">tin dùng sản phẩm MeMe</div>
             </motion.div>
@@ -1159,7 +1258,10 @@ const LandingPage = () => {
               transition={{ delay: 0.6 }}
               className="bg-blue-500 rounded-2xl p-10 text-center"
             >
-              <div className="text-3xl font-bold mb-2">+3.000</div>
+              <div className="text-3xl font-bold mb-2">
+                <AnimatedTextNumber text="+3.000" />
+              </div>
+              
               <div className="text-sm">Nhân sự</div>
               <div className="text-xs opacity-80">
                 sẵn lực cải tiến sản phẩm
@@ -1168,6 +1270,122 @@ const LandingPage = () => {
           </div>
         </div>
       </section>
+      {/* Live System Categories Showcase */}
+      {publicCategories.length > 0 && (
+        <section className="py-16 bg-slate-50 border-t border-slate-100">
+          <div className="container mx-auto px-4 max-w-6xl">
+            <div className="flex flex-col md:flex-row md:items-end justify-between mb-8 gap-4">
+              <div>
+                <h2 className="text-3xl font-bold text-slate-900 mb-2">
+                  Danh mục chuẩn đồng bộ từ hệ thống
+                </h2>
+                <p className="text-slate-600">
+                  Quản trị viên thiết lập sẵn các danh mục thu chi khoa học để người dùng sử dụng ngay
+                </p>
+              </div>
+              <Link
+                to={isAuthenticated ? "/categories" : "/register"}
+                className="btn btn-sm bg-blue-600 hover:bg-blue-700 text-white border-none rounded-xl gap-2 self-start"
+              >
+                {isAuthenticated ? "Quản lý danh mục của tôi" : "Trải nghiệm ngay"}
+                <ArrowRight className="w-4 h-4" />
+              </Link>
+            </div>
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
+              {publicCategories.slice(0, 12).map((cat: { id: number; name: string; icon?: string; color?: string; type?: string }) => {
+                const isIncome = cat.type?.toLowerCase() === "income";
+                return (
+                <div
+                  key={cat.id}
+                  className="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm flex flex-col items-center text-center gap-2 hover:shadow-md transition-shadow"
+                >
+                  <div
+                    className="w-11 h-11 rounded-xl flex items-center justify-center text-white shadow-sm"
+                    style={{ backgroundColor: cat.color || "#00C4B4" }}
+                  >
+                    <CategoryIcon icon={cat.icon} className="w-5 h-5" />
+                  </div>
+                  <span className="font-semibold text-sm text-slate-800 line-clamp-1">
+                    {cat.name}
+                  </span>
+                  <span
+                    className={`text-[11px] font-semibold px-2 py-0.5 rounded-full ${
+                      isIncome
+                        ? "bg-emerald-50 text-emerald-700"
+                        : "bg-rose-50 text-rose-700"
+                    }`}
+                  >
+                    {isIncome ? "Thu nhập" : "Chi tiêu"}
+                  </span>
+                </div>
+                );
+              })}
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* Live System News Showcase */}
+      {publicNews.length > 0 && (
+        <section className="py-16 bg-white border-t border-slate-100">
+          <div className="container mx-auto px-4 max-w-6xl">
+            <div className="flex flex-col md:flex-row md:items-end justify-between mb-8 gap-4">
+              <div>
+                <h2 className="text-3xl font-bold text-slate-900 mb-2">
+                  Tin tức &amp; Cập nhật từ {systemInfo.systemName}
+                </h2>
+                <p className="text-slate-600">
+                  Thông báo tính năng mới và bài viết mới nhất được đăng tải từ hệ thống
+                </p>
+              </div>
+              <Link
+                to="/blog"
+                className="btn btn-sm bg-sky-500 hover:bg-sky-600 text-white border-none rounded-xl gap-2 self-start"
+              >
+                Xem tất cả tin tức
+                <ArrowRight className="w-4 h-4" />
+              </Link>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+              {publicNews.map((item) => (
+                <Link
+                  key={item.id}
+                  to={`/blog/${item.slug}`}
+                  className="group bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm hover:shadow-lg hover:-translate-y-1 transition-all flex flex-col"
+                >
+                  {item.thumbnailUrl && (
+                    <div className="h-44 overflow-hidden bg-sky-50">
+                      <img
+                        src={resolveSystemAssetUrl(item.thumbnailUrl)}
+                        alt={item.title}
+                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                      />
+                    </div>
+                  )}
+                  <div className="p-5 flex-1 flex flex-col justify-between space-y-3">
+                    <div className="space-y-2">
+                      <span className="inline-block px-2.5 py-0.5 rounded-full text-xs font-bold bg-sky-50 text-sky-700 border border-sky-100">
+                        {item.category}
+                      </span>
+                      <h3 className="font-bold text-lg text-slate-900 line-clamp-2 group-hover:text-sky-600 transition-colors">
+                        {item.title}
+                      </h3>
+                      <p className="text-sm text-slate-600 line-clamp-2">{item.summary}</p>
+                    </div>
+                    <div className="flex items-center justify-between pt-3 border-t border-slate-100 text-xs text-slate-500">
+                      <span>{item.authorName || systemInfo.systemName}</span>
+                      <span className="font-bold text-sky-600 inline-flex items-center gap-1">
+                        Đọc ngay <ArrowRight className="w-3.5 h-3.5" />
+                      </span>
+                    </div>
+                  </div>
+                </Link>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+
       {/* CTA Section */}
       <section className="relative py-20 bg-[linear-gradient(to_bottom,white_0%,white_50%,#3b82f6_50%,#3b82f6_100%)] overflow-hidden">
         <div className="container mx-auto px-4">

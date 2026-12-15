@@ -3,6 +3,7 @@ package com.quanlycanhan.service;
 import jakarta.mail.MessagingException;
 import jakarta.mail.internet.MimeMessage;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.MimeMessageHelper;
@@ -15,13 +16,14 @@ import org.springframework.stereotype.Service;
  * - Gửi link reset password
  * - Gửi thông báo
  */
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class EmailService {
 
     private final JavaMailSender mailSender;
 
-    @Value("${spring.mail.username}")
+    @Value("${spring.mail.username:}")
     private String fromEmail;
 
     @org.springframework.beans.factory.annotation.Value("${app.frontend-url:http://localhost:5173}")
@@ -36,8 +38,9 @@ public class EmailService {
      */
     @Async
     public void sendOtpEmail(String toEmail, String otp) {
-        // Nếu OTP bị tắt, không gửi email
-        if (!otpEnabled) {
+        // Nếu OTP bị tắt hoặc chưa cấu hình email gửi, bỏ qua
+        if (!otpEnabled || fromEmail == null || fromEmail.trim().isEmpty()) {
+            log.warn("Bỏ qua gửi email OTP tới {} (otpEnabled={}, mailConfigured={})", toEmail, otpEnabled, fromEmail != null && !fromEmail.trim().isEmpty());
             return;
         }
 
@@ -54,8 +57,8 @@ public class EmailService {
             helper.setText(htmlContent, true);
 
             mailSender.send(message);
-        } catch (MessagingException e) {
-            throw new RuntimeException("Lỗi gửi email OTP: " + e.getMessage(), e);
+        } catch (Exception e) {
+            log.warn("Không thể gửi email OTP tới {}: {}", toEmail, e.getMessage());
         }
     }
 
@@ -64,6 +67,10 @@ public class EmailService {
      */
     @Async
     public void sendResetPasswordEmail(String toEmail, String resetToken) {
+        if (fromEmail == null || fromEmail.trim().isEmpty()) {
+            log.warn("Bỏ qua gửi email reset password tới {} (chưa cấu hình spring.mail.username)", toEmail);
+            return;
+        }
         try {
             MimeMessage message = mailSender.createMimeMessage();
             MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
@@ -80,8 +87,90 @@ public class EmailService {
             helper.setText(htmlContent, true);
 
             mailSender.send(message);
-        } catch (MessagingException e) {
-            throw new RuntimeException("Lỗi gửi email reset password: " + e.getMessage(), e);
+        } catch (Exception e) {
+            log.warn("Không thể gửi email reset password tới {}: {}", toEmail, e.getMessage());
+        }
+    }
+
+    /**
+     * Kết quả gửi email đồng bộ
+     */
+    public record EmailSendResult(boolean sent, String errorMessage) {}
+
+    /**
+     * Gửi email phản hồi liên hệ từ Website về Gmail người gửi (đồng bộ để trả trạng thái cho Admin)
+     */
+    public EmailSendResult sendFeedbackReplyEmailSync(
+            String toEmail,
+            String recipientName,
+            String originalSubject,
+            String originalMessage,
+            String replyMessage
+    ) {
+        if (toEmail == null || toEmail.trim().isEmpty()) {
+            return new EmailSendResult(false, "Địa chỉ email người nhận không hợp lệ");
+        }
+        if (fromEmail == null || fromEmail.trim().isEmpty()) {
+            log.warn("Không thể gửi email phản hồi tới {} vì chưa cấu hình MAIL_USERNAME", toEmail);
+            return new EmailSendResult(false, "Máy chủ chưa cấu hình MAIL_USERNAME/MAIL_PASSWORD để gửi Gmail");
+        }
+        try {
+            MimeMessage message = mailSender.createMimeMessage();
+            MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
+
+            helper.setFrom(fromEmail);
+            helper.setTo(toEmail.trim());
+            helper.setSubject("Phản hồi từ Quản Lý Chi Tiêu Cá Nhân: " + (originalSubject != null ? originalSubject : "Hỗ trợ"));
+
+            String safeName = org.springframework.web.util.HtmlUtils.htmlEscape(recipientName != null ? recipientName : "Quý khách");
+            String safeSubject = org.springframework.web.util.HtmlUtils.htmlEscape(originalSubject != null ? originalSubject : "");
+            String safeOriginal = org.springframework.web.util.HtmlUtils.htmlEscape(originalMessage != null ? originalMessage : "").replace("\n", "<br/>");
+            String safeReply = org.springframework.web.util.HtmlUtils.htmlEscape(replyMessage != null ? replyMessage : "").replace("\n", "<br/>");
+
+            String htmlContent = """
+                <!DOCTYPE html>
+                <html>
+                <head>
+                    <meta charset="UTF-8">
+                    <style>
+                        body { font-family: Arial, sans-serif; line-height: 1.6; color: #1e293b; background: #f8fafc; margin: 0; padding: 20px; }
+                        .container { max-width: 600px; margin: 0 auto; background: #ffffff; border-radius: 16px; overflow: hidden; border: 1px solid #e2e8f0; }
+                        .header { background: linear-gradient(135deg, #0EA5E9, #00C4B4); color: white; padding: 24px; text-align: center; }
+                        .content { padding: 28px; }
+                        .reply-box { background: #f0f9ff; border-left: 4px solid #0EA5E9; padding: 16px; border-radius: 8px; margin: 16px 0; }
+                        .orig-box { background: #f8fafc; border: 1px solid #e2e8f0; padding: 14px; border-radius: 8px; margin-top: 20px; font-size: 13px; color: #475569; }
+                        .footer { text-align: center; padding: 16px; color: #94a3b8; font-size: 12px; border-top: 1px solid #f1f5f9; }
+                    </style>
+                </head>
+                <body>
+                    <div class="container">
+                        <div class="header">
+                            <h2 style="margin:0;">Phản Hồi Yêu Cầu Hỗ Trợ</h2>
+                            <p style="margin:6px 0 0;opacity:0.9;font-size:13px;">Hệ thống Quản Lý Chi Tiêu Cá Nhân (MEME)</p>
+                        </div>
+                        <div class="content">
+                            <p>Xin chào <strong>%s</strong>,</p>
+                            <p>Cảm ơn bạn đã liên hệ với chúng tôi. Quản trị viên đã phản hồi yêu cầu của bạn với nội dung sau:</p>
+                            <div class="reply-box">%s</div>
+                            <div class="orig-box">
+                                <strong>Nội dung bạn đã gửi (%s):</strong><br/>
+                                <div style="margin-top:6px;">%s</div>
+                            </div>
+                        </div>
+                        <div class="footer">
+                            © 2026 Quản Lý Chi Tiêu Cá Nhân (MEME). Vui lòng liên hệ lại qua website nếu bạn cần hỗ trợ thêm.
+                        </div>
+                    </div>
+                </body>
+                </html>
+                """.formatted(safeName, safeReply, safeSubject, safeOriginal);
+
+            helper.setText(htmlContent, true);
+            mailSender.send(message);
+            return new EmailSendResult(true, null);
+        } catch (Exception e) {
+            log.warn("Lỗi gửi email phản hồi tới {}: {}", toEmail, e.getMessage());
+            return new EmailSendResult(false, e.getMessage());
         }
     }
 

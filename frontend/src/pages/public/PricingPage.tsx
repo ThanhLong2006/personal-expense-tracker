@@ -1,4 +1,5 @@
 import { motion } from "framer-motion";
+import { AnimatedBar, AnimatedNumber, AnimatedTextNumber } from "../../components/common/ScrollMotion";
 import { Link } from "react-router-dom";
 import { useState } from "react";
 import {
@@ -286,7 +287,7 @@ const PricingPage = () => {
                     <div className="mb-6">
                       <div className="flex items-baseline gap-2">
                         <span className="text-4xl font-bold">
-                          {formatCurrency(displayPrice)}
+                          <AnimatedNumber value={displayPrice} suffix="₫" />
                         </span>
                         {price > 0 && (
                           <span className="text-base-content/70">
@@ -297,12 +298,25 @@ const PricingPage = () => {
                       {billingPeriod === "yearly" && price > 0 && (
                         <p className="text-sm text-green-600 mt-1">
                           Tiết kiệm{" "}
-                          {formatCurrency(
-                            calculateYearlySavings(plan.price.monthly)
-                          )}
+                          <AnimatedNumber
+                            value={calculateYearlySavings(plan.price.monthly)}
+                            suffix="₫"
+                          />
                           /năm
                         </p>
                       )}
+                      <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-base-200">
+                        <AnimatedBar
+                          percent={plan.popular ? 95 : price === 0 ? 60 : 85}
+                          className={`h-full rounded-full ${
+                            plan.popular
+                              ? "bg-primary"
+                              : price === 0
+                                ? "bg-sky-400"
+                                : "bg-emerald-500"
+                          }`}
+                        />
+                      </div>
                     </div>
 
                     {/* CTA Button */}
@@ -364,6 +378,25 @@ const PricingPage = () => {
               Xem sự khác biệt giữa các gói
             </p>
           </motion.div>
+
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 max-w-5xl mx-auto mb-12">
+            {[
+              { label: "Người dùng đang tin dùng", value: "500.000+", percent: 94, color: "bg-sky-500" },
+              { label: "Độ chính xác AI dự đoán", value: "94.7%", percent: 95, color: "bg-indigo-500" },
+              { label: "Tiết kiệm khi chọn gói năm", value: "17%", percent: 75, color: "bg-emerald-500" },
+              { label: "Cam kết Uptime hệ thống", value: "99.98%", percent: 99, color: "bg-cyan-500" },
+            ].map((item, idx) => (
+              <div key={item.label} className="rounded-2xl border border-base-300 bg-base-200/40 p-4 space-y-2">
+                <div className="text-2xl font-extrabold text-base-content">
+                  <AnimatedTextNumber text={item.value} />
+                </div>
+                <div className="h-2 w-full overflow-hidden rounded-full bg-base-300">
+                  <AnimatedBar percent={item.percent} delay={idx * 0.08} className={`h-full rounded-full ${item.color}`} />
+                </div>
+                <div className="text-xs text-base-content/70 font-medium">{item.label}</div>
+              </div>
+            ))}
+          </div>
 
           <div className="overflow-x-auto">
             <table className="table w-full">

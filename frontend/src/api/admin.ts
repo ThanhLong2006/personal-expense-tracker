@@ -1,5 +1,24 @@
 import api from './axios'
 
+/** Chuẩn hóa Spring Data Page (hỗ trợ cả PageImpl và PageSerializationMode.VIA_DTO) */
+const normalizePageResponse = <T extends { data?: Record<string, unknown> }>(payload: T): T => {
+  const raw = payload?.data
+  if (!raw || typeof raw !== 'object') return payload
+  const content = Array.isArray(raw.content) ? raw.content : []
+  const meta = (raw.page && typeof raw.page === 'object' ? raw.page : raw) as Record<string, unknown>
+  return {
+    ...payload,
+    data: {
+      ...raw,
+      content,
+      totalPages: meta.totalPages ?? 1,
+      totalElements: meta.totalElements ?? content.length,
+      number: meta.number ?? 0,
+      size: meta.size ?? 20,
+    },
+  }
+}
+
 // ==================== BACKUP & SYSTEM ====================
 export interface BackupInfo {
   fileName: string
@@ -59,7 +78,7 @@ export const getUsers = async (params?: {
   size?: number
 }) => {
   const response = await api.get('/admin/users', { params })
-  return response.data
+  return normalizePageResponse(response.data)
 }
 
 export const getUserDetail = async (id: number) => {
@@ -92,6 +111,9 @@ export const makeAdmin = async (id: number) => {
 // ==================== USER TRANSACTIONS ====================
 export interface Transaction {
   id: number
+  userId?: number
+  userFullName?: string
+  userEmail?: string
   amount: number
   category: {
     id: number
@@ -123,7 +145,7 @@ export const getUserTransactions = async (
   const response = await api.get(`/admin/users/${userId}/transactions`, {
     params,
   })
-  return response.data
+  return normalizePageResponse(response.data)
 }
 
 export const createTransactionForUser = async (
@@ -193,7 +215,7 @@ export const getAllTransactions = async (params?: {
   size?: number
 }) => {
   const response = await api.get('/admin/transactions', { params })
-  return response.data
+  return normalizePageResponse(response.data)
 }
 
 // ==================== CATEGORIES ====================
@@ -206,6 +228,7 @@ export interface Category {
   description?: string
   systemDefault: boolean
   userId?: number
+  parentId?: number | null
   createdAt: string
   updatedAt: string
 }
@@ -217,7 +240,7 @@ export const getAllCategories = async (params?: {
   size?: number
 }) => {
   const response = await api.get('/admin/categories', { params })
-  return response.data
+  return normalizePageResponse(response.data)
 }
 
 export const createCategory = async (data: {
@@ -227,6 +250,7 @@ export const createCategory = async (data: {
   type: 'income' | 'expense'
   description?: string
   systemDefault?: boolean
+  parentId?: number | null
 }) => {
   const response = await api.post('/admin/categories', data)
   return response.data
@@ -240,6 +264,8 @@ export const updateCategory = async (
     color?: string
     type?: 'income' | 'expense'
     description?: string
+    systemDefault?: boolean
+    parentId?: number | null
   }
 ) => {
   const response = await api.put(`/admin/categories/${id}`, data)

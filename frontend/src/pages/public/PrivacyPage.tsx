@@ -1,465 +1,439 @@
-import { motion } from "framer-motion";
-import {
-  Shield,
-  Database,
-  Lock,
-  Eye,
-  UserCheck,
-  FileText,
-  Calendar,
-  Mail,
-  Phone,
-  Server,
-  Key,
-  AlertCircle,
-  CheckCircle,
-} from "lucide-react";
 
-const sections = [
+import React from "react";
+import { useState } from "react";
+
+const POLICY_SECTIONS = [
+  {
+    id: "overview",
+    title: "1. Tổng quan",
+    content: [
+      "MeMe là phần mềm quản lý tài chính cá nhân, hỗ trợ người dùng ghi chép các khoản thu nhập, chi tiêu, quản lý ngân sách, theo dõi tình hình tài chính và lập báo cáo thống kê.",
+      "Chúng tôi hiểu rằng thông tin tài chính và dữ liệu cá nhân là những thông tin riêng tư. Vì vậy, MeMe xây dựng chính sách bảo mật này nhằm giải thích rõ cách thức thu thập, sử dụng, lưu trữ, bảo vệ và xử lý thông tin của người dùng khi sử dụng phần mềm.",
+      "Khi đăng ký tài khoản hoặc sử dụng các tính năng của MeMe, người dùng cần đọc và hiểu các nội dung được quy định trong chính sách này."
+    ]
+  },
   {
     id: "collection",
-    icon: Database,
-    title: "1. Information We Collect",
-    titleVi: "1. Dữ liệu Thu thập",
-    items: [
-      {
-        en: "Account Information: Email address, full name, phone number, profile photo (optional).",
-        vi: "Thông tin tài khoản: Địa chỉ email, họ tên đầy đủ, số điện thoại, ảnh hồ sơ (tùy chọn).",
-      },
-      {
-        en: "Transaction Data: Amount, category, notes, receipt images, date and time of transactions.",
-        vi: "Dữ liệu giao dịch: Số tiền, danh mục, ghi chú, ảnh hóa đơn, ngày giờ giao dịch.",
-      },
-      {
-        en: "Device Information: IP address, browser type, device type, operating system, and app version.",
-        vi: "Thông tin thiết bị: Địa chỉ IP, loại trình duyệt, loại thiết bị, hệ điều hành và phiên bản phần mềm.",
-      },
-      {
-        en: "Usage Data: System logs, feature usage patterns, and error reports to detect intrusions and improve service quality.",
-        vi: "Dữ liệu sử dụng: Nhật ký hệ thống, mô hình sử dụng tính năng và báo cáo lỗi nhằm phát hiện xâm nhập và cải thiện chất lượng dịch vụ.",
-      },
-      {
-        en: "Location Data: With your explicit consent, we may collect location data to provide location-based features.",
-        vi: "Dữ liệu vị trí: Với sự đồng ý rõ ràng của bạn, chúng tôi có thể thu thập dữ liệu vị trí để cung cấp các tính năng dựa trên vị trí.",
-      },
+    title: "2. Thông tin được thu thập",
+    content: [
+      "Tùy thuộc vào tính năng mà người dùng sử dụng, MeMe có thể xử lý các nhóm thông tin sau:"
     ],
+    subsections: [
+      {
+        title: "2.1. Thông tin tài khoản",
+        items: [
+          "Họ và tên người dùng.",
+          "Địa chỉ email đăng ký tài khoản.",
+          "Số điện thoại nếu được cung cấp.",
+          "Thông tin xác thực tài khoản và trạng thái hoạt động.",
+          "Ảnh đại diện hoặc thông tin hồ sơ nếu người dùng thiết lập."
+        ]
+      },
+      {
+        title: "2.2. Thông tin tài chính cá nhân",
+        items: [
+          "Các khoản thu nhập và chi tiêu do người dùng nhập.",
+          "Số tiền, thời gian và nội dung giao dịch.",
+          "Danh mục thu nhập và chi tiêu.",
+          "Ghi chú liên quan đến từng giao dịch.",
+          "Thông tin ngân sách và mục tiêu tiết kiệm.",
+          "Dữ liệu thống kê và báo cáo tài chính được tạo từ các giao dịch."
+        ]
+      },
+      {
+        title: "2.3. Thông tin kỹ thuật và sử dụng",
+        items: [
+          "Loại thiết bị, trình duyệt và hệ điều hành.",
+          "Địa chỉ IP và thông tin kết nối khi cần thiết cho hoạt động bảo mật.",
+          "Thời gian đăng nhập và các phiên hoạt động.",
+          "Nhật ký hệ thống, thông tin lỗi và dữ liệu sử dụng các chức năng."
+        ]
+      },
+      {
+        title: "2.4. Thông tin xác minh",
+        items: [
+          "Mã xác thực OTP được gửi đến email trong quá trình đăng ký hoặc xác minh tài khoản.",
+          "Thông tin phục vụ việc khôi phục mật khẩu.",
+          "Các dữ liệu cần thiết để xác minh quyền sở hữu tài khoản."
+        ]
+      }
+    ]
   },
   {
-    id: "usage",
-    icon: Eye,
-    title: "2. How We Use Your Information",
-    titleVi: "2. Mục đích Sử dụng",
-    items: [
-      {
-        en: "To provide and maintain our expense management services, including processing your transactions and generating financial reports.",
-        vi: "Cung cấp và duy trì dịch vụ quản lý chi tiêu của chúng tôi, bao gồm xử lý giao dịch và tạo báo cáo chi tiêu.",
-      },
-      {
-        en: "To improve and optimize our services through analysis of anonymized usage patterns and AI algorithm enhancement.",
-        vi: "Cải thiện và tối ưu hóa dịch vụ của chúng tôi thông qua phân tích mô hình sử dụng ẩn danh và cải tiến thuật toán AI.",
-      },
-      {
-        en: "To send you important notifications about security updates, new features, and service changes.",
-        vi: "Gửi cho bạn các thông báo quan trọng về cập nhật bảo mật, tính năng mới và thay đổi dịch vụ.",
-      },
-      {
-        en: "To detect, prevent, and address technical issues, fraud, and security vulnerabilities.",
-        vi: "Phát hiện, ngăn chặn và xử lý các vấn đề kỹ thuật, gian lận và lỗ hổng bảo mật.",
-      },
-      {
-        en: "To comply with legal obligations and respond to lawful requests from authorities.",
-        vi: "Tuân thủ các nghĩa vụ pháp lý và phản hồi các yêu cầu hợp pháp từ các cơ quan có thẩm quyền.",
-      },
-      {
-        en: "To personalize your experience and provide tailored financial insights based on your spending patterns.",
-        vi: "Cá nhân hóa trải nghiệm của bạn và cung cấp thông tin chi tiêu phù hợp dựa trên mô hình chi tiêu của bạn.",
-      },
+    id: "purpose",
+    title: "3. Mục đích sử dụng thông tin",
+    content: [
+      "MeMe chỉ xử lý thông tin cá nhân trong phạm vi cần thiết cho các mục đích vận hành, cung cấp và cải thiện chất lượng dịch vụ."
     ],
+    subsections: [
+      {
+        title: "3.1. Quản lý tài khoản",
+        items: [
+          "Tạo mới và duy trì tài khoản người dùng.",
+          "Xác thực thông tin đăng nhập và bảo vệ tài khoản.",
+          "Hỗ trợ thay đổi hoặc khôi phục mật khẩu.",
+          "Gửi thông báo liên quan đến tài khoản."
+        ]
+      },
+      {
+        title: "3.2. Cung cấp chức năng quản lý tài chính",
+        items: [
+          "Ghi nhận và quản lý các khoản thu nhập, chi tiêu.",
+          "Phân loại giao dịch theo từng danh mục.",
+          "Tổng hợp số liệu và thống kê tình hình tài chính.",
+          "Theo dõi ngân sách và mục tiêu tiết kiệm.",
+          "Tạo báo cáo giúp người dùng đánh giá thói quen chi tiêu."
+        ]
+      },
+      {
+        title: "3.3. Cải thiện chất lượng phần mềm",
+        items: [
+          "Phân tích các lỗi kỹ thuật phát sinh trong quá trình sử dụng.",
+          "Đánh giá hiệu suất và mức độ ổn định của hệ thống.",
+          "Cải thiện giao diện và trải nghiệm người dùng.",
+          "Nghiên cứu và phát triển các tính năng mới."
+        ]
+      },
+      {
+        title: "3.4. Đảm bảo an toàn hệ thống",
+        items: [
+          "Phát hiện các hành vi đăng nhập bất thường.",
+          "Ngăn chặn truy cập trái phép và hành vi gây ảnh hưởng đến hệ thống.",
+          "Kiểm tra và xử lý các sự cố bảo mật.",
+          "Bảo vệ dữ liệu trước nguy cơ mất mát hoặc truy cập không được phép."
+        ]
+      }
+    ]
   },
   {
-    id: "protection",
-    icon: Lock,
-    title: "3. Data Protection & Security",
-    titleVi: "3. Bảo vệ Dữ liệu",
-    items: [
-      {
-        en: "End-to-End Encryption: All data is encrypted both in transit (HTTPS/TLS 1.3) and at rest using AES-256 encryption standard.",
-        vi: "Mã hóa đầu cuối: Tất cả dữ liệu được mã hóa cả khi truyền tải (HTTPS/TLS 1.3) và khi lưu trữ bằng tiêu chuẩn mã hóa AES-256.",
-      },
-      {
-        en: "Automatic Backup: Data is automatically backed up every 6 hours. Administrators can create and download manual backups as needed.",
-        vi: "Sao lưu tự động: Dữ liệu được sao lưu tự động mỗi 6 giờ. Quản trị viên có thể tạo và tải xuống bản sao lưu thủ công khi cần.",
-      },
-      {
-        en: "Access Control: Internal access is strictly limited through detailed role-based permissions and comprehensive activity logging.",
-        vi: "Kiểm soát truy cập: Quyền truy cập nội bộ được giới hạn nghiêm ngặt thông qua phân quyền chi tiết dựa trên vai trò và ghi nhật ký hoạt động toàn diện.",
-      },
-      {
-        en: "Two-Factor Authentication: We strongly recommend enabling 2FA for production environments to add an extra layer of security.",
-        vi: "Xác thực hai yếu tố: Chúng tôi đặc biệt khuyến nghị bật 2FA cho môi trường production để thêm một lớp bảo mật bổ sung.",
-      },
-      {
-        en: "Regular Security Audits: Our systems undergo regular security assessments and penetration testing by third-party experts.",
-        vi: "Kiểm tra bảo mật định kỳ: Hệ thống của chúng tôi trải qua các đánh giá bảo mật định kỳ và kiểm tra xâm nhập bởi các chuyên gia bên thứ ba.",
-      },
-      {
-        en: "Data Isolation: Each user's data is logically isolated and cannot be accessed by other users or unauthorized personnel.",
-        vi: "Cách ly dữ liệu: Dữ liệu của mỗi người dùng được cách ly logic và không thể được truy cập bởi người dùng khác hoặc nhân viên không được phép.",
-      },
+    id: "processing",
+    title: "4. Nguyên tắc xử lý dữ liệu",
+    content: [
+      "MeMe thực hiện việc xử lý dữ liệu cá nhân theo các nguyên tắc sau:"
     ],
+    items: [
+      "Minh bạch: Thông tin về việc thu thập và xử lý dữ liệu được trình bày rõ ràng để người dùng có thể tìm hiểu.",
+      "Đúng mục đích: Dữ liệu được xử lý theo các mục đích đã thông báo và phù hợp với chức năng của phần mềm.",
+      "Giới hạn phạm vi: Chỉ thu thập những thông tin cần thiết cho việc cung cấp và vận hành dịch vụ.",
+      "Chính xác: Người dùng có thể cập nhật hoặc yêu cầu điều chỉnh thông tin cá nhân khi phát hiện sai sót.",
+      "Bảo mật: Áp dụng các biện pháp kỹ thuật và quản lý phù hợp để hạn chế nguy cơ rò rỉ hoặc mất dữ liệu.",
+      "Tuân thủ pháp luật: Việc xử lý dữ liệu phải phù hợp với quy định pháp luật hiện hành về bảo vệ dữ liệu cá nhân."
+    ]
   },
   {
-    id: "rights",
-    icon: UserCheck,
-    title: "4. Your Rights & Controls",
-    titleVi: "4. Quyền của Người dùng",
-    items: [
-      {
-        en: "Right to Access: You can access, view, and download your personal data at any time through the Settings section.",
-        vi: "Quyền truy cập: Bạn có thể truy cập, xem và tải xuống dữ liệu cá nhân của mình bất kỳ lúc nào thông qua phần Cài đặt.",
-      },
-      {
-        en: "Right to Rectification: You can edit or correct your personal information directly in your account settings.",
-        vi: "Quyền chỉnh sửa: Bạn có thể chỉnh sửa hoặc sửa đổi thông tin cá nhân của mình trực tiếp trong cài đặt tài khoản.",
-      },
-      {
-        en: "Right to Erasure: You can request deletion of your account and all associated data. This action is irreversible.",
-        vi: "Quyền xóa: Bạn có thể yêu cầu xóa tài khoản và tất cả dữ liệu liên quan. Hành động này không thể hoàn tác.",
-      },
-      {
-        en: "Right to Data Portability: You can export all your data in JSON or Excel format for use in other services.",
-        vi: "Quyền di chuyển dữ liệu: Bạn có thể xuất tất cả dữ liệu của mình dưới dạng JSON hoặc Excel để sử dụng trong các dịch vụ khác.",
-      },
-      {
-        en: "Right to Withdraw Consent: You can withdraw your consent for data processing at any time, subject to legal obligations.",
-        vi: "Quyền rút lại sự đồng ý: Bạn có thể rút lại sự đồng ý của mình đối với việc xử lý dữ liệu bất kỳ lúc nào, tuân theo các nghĩa vụ pháp lý.",
-      },
-      {
-        en: "Testing Environment: OTP verification can be disabled in test environments. 2FA must be enabled in production environments.",
-        vi: "Môi trường kiểm thử: Xác minh OTP có thể bị vô hiệu hóa trong môi trường test. 2FA phải được bật trong môi trường production.",
-      },
+    id: "security",
+    title: "5. Bảo vệ và an toàn thông tin",
+    content: [
+      "MeMe chú trọng bảo vệ dữ liệu cá nhân và dữ liệu tài chính của người dùng thông qua các biện pháp kỹ thuật và quản lý phù hợp với hệ thống."
     ],
+    subsections: [
+      {
+        title: "5.1. Bảo vệ tài khoản",
+        items: [
+          "Sử dụng cơ chế xác thực để kiểm tra thông tin đăng nhập.",
+          "Mật khẩu được xử lý bằng phương pháp băm mật khẩu thay vì lưu trực tiếp dưới dạng văn bản thông thường.",
+          "Hạn chế các hành vi đăng nhập sai hoặc có dấu hiệu bất thường.",
+          "Kiểm soát quyền truy cập theo vai trò người dùng và quản trị viên."
+        ]
+      },
+      {
+        title: "5.2. Bảo vệ dữ liệu",
+        items: [
+          "Kiểm soát quyền truy cập vào cơ sở dữ liệu.",
+          "Hạn chế việc truy cập dữ liệu cá nhân từ những đối tượng không có thẩm quyền.",
+          "Sử dụng kết nối an toàn khi truyền dữ liệu nếu được triển khai.",
+          "Thực hiện các biện pháp sao lưu và khôi phục dữ liệu phù hợp với hạ tầng thực tế."
+        ]
+      },
+      {
+        title: "5.3. Giám sát và xử lý sự cố",
+        items: [
+          "Theo dõi nhật ký hoạt động nhằm phát hiện các dấu hiệu bất thường.",
+          "Kiểm tra và khắc phục lỗi có nguy cơ ảnh hưởng đến dữ liệu.",
+          "Thực hiện biện pháp hạn chế thiệt hại khi xảy ra sự cố bảo mật.",
+          "Thông báo cho người dùng và cơ quan có thẩm quyền khi cần thiết theo quy định pháp luật."
+        ]
+      }
+    ]
   },
   {
     id: "sharing",
-    icon: Server,
-    title: "5. Data Sharing & Disclosure",
-    titleVi: "5. Chia sẻ Dữ liệu",
-    items: [
-      {
-        en: "We do not sell your personal information to third parties under any circumstances.",
-        vi: "Chúng tôi không bán thông tin cá nhân của bạn cho bên thứ ba trong bất kỳ trường hợp nào.",
-      },
-      {
-        en: "We may share data with trusted service providers (e.g., cloud hosting, email services) who assist in operating our services, bound by strict confidentiality agreements.",
-        vi: "Chúng tôi có thể chia sẻ dữ liệu với các nhà cung cấp dịch vụ đáng tin cậy (ví dụ: lưu trữ đám mây, dịch vụ email) hỗ trợ vận hành dịch vụ của chúng tôi, bị ràng buộc bởi các thỏa thuận bảo mật nghiêm ngặt.",
-      },
-      {
-        en: "We may disclose information when required by law or to protect our rights, safety, or property.",
-        vi: "Chúng tôi có thể tiết lộ thông tin khi được yêu cầu bởi pháp luật hoặc để bảo vệ quyền lợi, sự an toàn hoặc tài sản của chúng tôi.",
-      },
-      {
-        en: "In the event of a merger, acquisition, or sale of assets, your data may be transferred to the new entity, subject to this Privacy Policy.",
-        vi: "Trong trường hợp sáp nhập, mua lại hoặc bán tài sản, dữ liệu của bạn có thể được chuyển giao cho thực thể mới, tuân theo Chính sách Bảo mật này.",
-      },
+    title: "6. Chia sẻ và cung cấp thông tin",
+    content: [
+      "MeMe không mua bán hoặc trao đổi dữ liệu cá nhân của người dùng nhằm mục đích thương mại. Việc chia sẻ thông tin chỉ được thực hiện trong những trường hợp cần thiết và có căn cứ phù hợp."
     ],
+    subsections: [
+      {
+        title: "6.1. Nhà cung cấp dịch vụ",
+        items: [
+          "Các đơn vị cung cấp dịch vụ lưu trữ hoặc hạ tầng kỹ thuật.",
+          "Các dịch vụ gửi email phục vụ đăng ký và xác thực tài khoản.",
+          "Các nhà cung cấp hỗ trợ vận hành và bảo trì hệ thống."
+        ]
+      },
+      {
+        title: "6.2. Yêu cầu từ cơ quan có thẩm quyền",
+        items: [
+          "Cung cấp thông tin khi có yêu cầu hợp pháp từ cơ quan nhà nước có thẩm quyền.",
+          "Thực hiện nghĩa vụ cung cấp dữ liệu theo quy định pháp luật."
+        ]
+      },
+      {
+        title: "6.3. Trường hợp có sự đồng ý",
+        items: [
+          "Chia sẻ thông tin với bên thứ ba khi người dùng đã được thông báo và đồng ý theo quy định.",
+          "Không tự ý công khai dữ liệu giao dịch hoặc thông tin tài chính cá nhân của người dùng."
+        ]
+      }
+    ]
   },
   {
-    id: "retention",
-    icon: Calendar,
-    title: "6. Data Retention",
-    titleVi: "6. Lưu trữ Dữ liệu",
-    items: [
-      {
-        en: "We retain your personal data only for as long as necessary to provide our services and comply with legal obligations.",
-        vi: "Chúng tôi chỉ lưu giữ dữ liệu cá nhân của bạn trong thời gian cần thiết để cung cấp dịch vụ và tuân thủ các nghĩa vụ pháp lý.",
-      },
-      {
-        en: "Transaction data is retained for a minimum of 7 years to comply with financial regulations and tax requirements.",
-        vi: "Dữ liệu giao dịch được lưu giữ tối thiểu 7 năm để tuân thủ các quy định chi tiêu và yêu cầu về thuế.",
-      },
-      {
-        en: "Deleted data is permanently removed from our active systems within 30 days, and from backups within 90 days.",
-        vi: "Dữ liệu đã xóa được loại bỏ vĩnh viễn khỏi hệ thống hoạt động của chúng tôi trong vòng 30 ngày và khỏi các bản sao lưu trong vòng 90 ngày.",
-      },
-      {
-        en: "Anonymized data used for analytics may be retained indefinitely as it cannot be linked back to individual users.",
-        vi: "Dữ liệu ẩn danh được sử dụng cho phân tích có thể được lưu giữ vô thời hạn vì nó không thể được liên kết trở lại với người dùng cá nhân.",
-      },
+    id: "storage",
+    title: "7. Lưu trữ và thời hạn bảo quản dữ liệu",
+    content: [
+      "Thông tin của người dùng được lưu trữ trong hệ thống cơ sở dữ liệu phục vụ việc quản lý tài khoản và cung cấp các chức năng của MeMe.",
+      "Thời gian lưu trữ được xác định dựa trên mục đích xử lý, thời gian người dùng sử dụng dịch vụ, yêu cầu kỹ thuật và nghĩa vụ pháp lý có liên quan.",
+      "Khi dữ liệu không còn cần thiết cho mục đích xử lý và không thuộc trường hợp phải tiếp tục lưu giữ theo quy định pháp luật, MeMe sẽ thực hiện xóa, hủy hoặc ẩn danh dữ liệu theo quy trình phù hợp.",
+      "Dữ liệu trong bản sao lưu có thể cần thêm thời gian để được loại bỏ theo chu kỳ sao lưu và quy trình kỹ thuật của hệ thống."
+    ]
+  },
+  {
+    id: "rights",
+    title: "8. Quyền và trách nhiệm của người dùng",
+    content: [
+      "Người dùng có các quyền liên quan đến dữ liệu cá nhân theo quy định pháp luật hiện hành, bao gồm:"
     ],
+    subsections: [
+      {
+        title: "8.1. Quyền của người dùng",
+        items: [
+          "Được biết về hoạt động thu thập và xử lý dữ liệu cá nhân.",
+          "Được đồng ý hoặc từ chối việc xử lý dữ liệu trong các trường hợp pháp luật yêu cầu phải có sự đồng ý.",
+          "Được xem và yêu cầu cung cấp thông tin cá nhân của mình.",
+          "Được yêu cầu chỉnh sửa hoặc cập nhật dữ liệu không chính xác.",
+          "Được yêu cầu xóa dữ liệu hoặc hạn chế xử lý dữ liệu khi có căn cứ phù hợp.",
+          "Được phản đối việc xử lý dữ liệu trong các trường hợp pháp luật quy định.",
+          "Được yêu cầu rút lại sự đồng ý đối với hoạt động xử lý dữ liệu dựa trên sự đồng ý.",
+          "Được khiếu nại, tố cáo hoặc yêu cầu bồi thường khi quyền và lợi ích hợp pháp bị xâm phạm.",
+          "Được thực hiện các quyền khác theo quy định pháp luật."
+        ]
+      },
+      {
+        title: "8.2. Trách nhiệm của người dùng",
+        items: [
+          "Cung cấp thông tin chính xác khi đăng ký tài khoản.",
+          "Tự bảo quản mật khẩu và thông tin xác thực cá nhân.",
+          "Không chia sẻ tài khoản cho người khác sử dụng trái phép.",
+          "Đăng xuất khỏi tài khoản khi sử dụng thiết bị công cộng.",
+          "Thông báo cho MeMe khi phát hiện dấu hiệu truy cập trái phép hoặc rò rỉ thông tin.",
+          "Không sử dụng phần mềm để thực hiện các hành vi vi phạm pháp luật."
+        ]
+      }
+    ]
+  },
+  {
+    id: "account",
+    title: "9. Xóa tài khoản và dữ liệu",
+    content: [
+      "Người dùng có quyền yêu cầu xóa tài khoản khi không còn nhu cầu sử dụng phần mềm MeMe.",
+      "Khi tiếp nhận yêu cầu, hệ thống sẽ tiến hành xác minh quyền sở hữu tài khoản trước khi thực hiện các thao tác liên quan.",
+      "Việc xóa tài khoản có thể dẫn đến mất quyền truy cập vào lịch sử giao dịch, báo cáo, ngân sách và các dữ liệu liên quan.",
+      "Dữ liệu được xử lý xóa hoặc hủy theo quy trình kỹ thuật và quy định pháp luật. Một số thông tin có thể tiếp tục được lưu giữ nếu pháp luật yêu cầu hoặc cần thiết để giải quyết tranh chấp, bảo vệ quyền và lợi ích hợp pháp.",
+      "Người dùng nên sao lưu các dữ liệu cần thiết trước khi gửi yêu cầu xóa tài khoản."
+    ]
   },
   {
     id: "cookies",
-    icon: Key,
-    title: "7. Cookies & Tracking",
-    titleVi: "7. Cookies & Theo dõi",
-    items: [
-      {
-        en: "We use essential cookies to maintain your session and ensure the security of your account.",
-        vi: "Chúng tôi sử dụng cookies cần thiết để duy trì phiên của bạn và đảm bảo bảo mật tài khoản của bạn.",
-      },
-      {
-        en: "Analytics cookies help us understand how users interact with our service to improve user experience.",
-        vi: "Cookies phân tích giúp chúng tôi hiểu cách người dùng tương tác với dịch vụ của chúng tôi để cải thiện trải nghiệm người dùng.",
-      },
-      {
-        en: "You can control cookie preferences through your browser settings. Note that disabling essential cookies may limit functionality.",
-        vi: "Bạn có thể kiểm soát tùy chọn cookie thông qua cài đặt trình duyệt của mình. Lưu ý rằng việc vô hiệu hóa cookies cần thiết có thể hạn chế chức năng.",
-      },
-      {
-        en: "We do not use third-party advertising cookies or sell your browsing data to advertisers.",
-        vi: "Chúng tôi không sử dụng cookies quảng cáo của bên thứ ba hoặc bán dữ liệu duyệt web của bạn cho các nhà quảng cáo.",
-      },
-    ],
+    title: "10. Cookie và dữ liệu kỹ thuật",
+    content: [
+      "MeMe có thể sử dụng cookie hoặc các công nghệ lưu trữ tương tự để duy trì trạng thái đăng nhập, hỗ trợ xác thực, ghi nhớ thiết lập và cải thiện hoạt động của phần mềm.",
+      "Các dữ liệu kỹ thuật có thể bao gồm thông tin trình duyệt, thiết bị, phiên truy cập và nhật ký hoạt động cần thiết cho việc vận hành hệ thống.",
+      "Người dùng có thể quản lý hoặc hạn chế cookie thông qua cài đặt trình duyệt. Tuy nhiên, việc vô hiệu hóa một số cookie cần thiết có thể ảnh hưởng đến khả năng đăng nhập hoặc sử dụng một số chức năng."
+    ]
   },
   {
-    id: "updates",
-    icon: AlertCircle,
-    title: "8. Policy Updates",
-    titleVi: "8. Cập nhật Chính sách",
-    items: [
-      {
-        en: "We may update this Privacy Policy from time to time to reflect changes in our practices or legal requirements.",
-        vi: "Chúng tôi có thể cập nhật Chính sách Bảo mật này theo thời gian để phản ánh các thay đổi trong thực tiễn hoặc yêu cầu pháp lý của chúng tôi.",
-      },
-      {
-        en: "Material changes will be notified through in-app notifications and email at least 30 days before taking effect.",
-        vi: "Các thay đổi quan trọng sẽ được thông báo thông qua thông báo trong phần mềm và email ít nhất 30 ngày trước khi có hiệu lực.",
-      },
-      {
-        en: "Your continued use of our services after policy updates constitutes acceptance of the revised policy.",
-        vi: "Việc bạn tiếp tục sử dụng dịch vụ của chúng tôi sau khi cập nhật chính sách tạo thành sự chấp nhận chính sách đã sửa đổi.",
-      },
-      {
-        en: "The 'Last Updated' date at the top of this page indicates when the policy was last revised.",
-        vi: "Ngày 'Cập nhật lần cuối' ở đầu trang này cho biết khi nào chính sách được sửa đổi lần cuối.",
-      },
-    ],
+    id: "thirdparty",
+    title: "11. Dịch vụ và liên kết bên thứ ba",
+    content: [
+      "Trong quá trình hoạt động, MeMe có thể sử dụng các dịch vụ của bên thứ ba để hỗ trợ gửi email, lưu trữ dữ liệu hoặc cung cấp hạ tầng kỹ thuật.",
+      "Các dịch vụ này có thể có chính sách bảo mật và điều khoản sử dụng riêng. Người dùng nên tìm hiểu các chính sách tương ứng khi truy cập hoặc sử dụng dịch vụ bên ngoài.",
+      "MeMe không chịu trách nhiệm đối với các hoạt động xử lý dữ liệu độc lập của bên thứ ba nằm ngoài phạm vi kiểm soát hợp lý của mình, nhưng sẽ thực hiện các biện pháp phù hợp trong phạm vi trách nhiệm của hệ thống."
+    ]
   },
+  {
+    id: "minors",
+    title: "12. Bảo vệ thông tin người chưa thành niên",
+    content: [
+      "MeMe hướng đến việc bảo vệ quyền riêng tư của mọi người dùng. Việc thu thập và xử lý dữ liệu cá nhân của người chưa thành niên phải tuân thủ các quy định pháp luật hiện hành và yêu cầu về sự đồng ý của chủ thể có liên quan khi pháp luật quy định.",
+      "Nếu phát hiện dữ liệu được cung cấp hoặc xử lý không phù hợp với quy định bảo vệ người chưa thành niên, MeMe sẽ xem xét và thực hiện biện pháp xử lý cần thiết theo quy định."
+    ]
+  },
+  {
+    id: "changes",
+    title: "13. Thay đổi chính sách bảo mật",
+    content: [
+      "MeMe có quyền điều chỉnh, bổ sung hoặc cập nhật chính sách bảo mật khi có thay đổi về chức năng phần mềm, phương thức xử lý dữ liệu, yêu cầu kỹ thuật hoặc quy định pháp luật.",
+      "Các thay đổi quan trọng sẽ được thông báo thông qua phần mềm, email hoặc phương thức liên hệ phù hợp.",
+      "Phiên bản chính sách được công bố trên trang này là căn cứ để người dùng tham khảo. Người dùng nên thường xuyên kiểm tra nội dung cập nhật để nắm rõ các quy định mới."
+    ]
+  },
+  {
+    id: "contact",
+    title: "14. Thông tin liên hệ và tiếp nhận yêu cầu",
+    content: [
+      "Nếu có câu hỏi, phản ánh hoặc yêu cầu liên quan đến việc thu thập, sử dụng và bảo vệ dữ liệu cá nhân, người dùng có thể liên hệ với MeMe thông qua các thông tin sau:"
+    ],
+    items: [
+      "Đơn vị: Bộ phận hỗ trợ MeMe.",
+      "Email: privacy@meme.app.",
+      "Website: MeMe Finance.",
+      "Nội dung yêu cầu: Quyền truy cập, chỉnh sửa, xóa dữ liệu, bảo mật tài khoản hoặc các vấn đề liên quan đến quyền riêng tư."
+    ]
+  }
 ];
 
-const PrivacyPage = () => {
+const PrivacyPage: React.FC = () => {
+  const [activeSection, setActiveSection] = useState("overview");
+
+  const handleNavigate = (
+    event: React.MouseEvent<HTMLAnchorElement>,
+    id: string
+  ) => {
+    event.preventDefault();
+    setActiveSection(id);
+    document.getElementById(id)?.scrollIntoView({
+      behavior: "smooth",
+      block: "start"
+    });
+    window.history.replaceState(null, "", `#${id}`);
+  };
+
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-cyan-50">
-      {/* HERO BANNER */}
-      <section className="relative overflow-hidden bg-gradient-to-br from-[#0066FF] via-[#0088FF] to-[#00D4FF] text-white py-32">
-        {/* Grid pattern */}
-        <div className="absolute inset-0 bg-[url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNjAiIGhlaWdodD0iNjAiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+PGRlZnM+PHBhdHRlcm4gaWQ9ImdyaWQiIHdpZHRoPSI2MCIgaGVpZ2h0PSI2MCIgcGF0dGVyblVuaXRzPSJ1c2VyU3BhY2VPblVzZSI+PHBhdGggZD0iTSAxMCAwIEwgMCAwIDAgMTAiIGZpbGw9Im5vbmUiIHN0cm9rZT0id2hpdGUiIHN0cm9rZS1vcGFjaXR5PSIwLjA1IiBzdHJva2Utd2lkdGg9IjEiLz48L3BhdHRlcm4+PC9kZWZzPjxyZWN0IHdpZHRoPSIxMDAlIiBoZWlnaHQ9IjEwMCUiIGZpbGw9InVybCgjZ3JpZCkiLz48L3N2Zz4=')] opacity-30"></div>
+    <div className="min-h-screen bg-white text-gray-900">
+      <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
 
-        {/* Decorative circles */}
-        <div className="absolute top-10 right-10 w-64 h-64 bg-white/5 rounded-full blur-3xl"></div>
-        <div className="absolute bottom-10 left-10 w-96 h-96 bg-cyan-300/10 rounded-full blur-3xl"></div>
-
-        {/* Floating shapes */}
-        <motion.div
-          className="absolute top-20 left-20 w-20 h-20 border-2 border-white/20 rounded-lg"
-          animate={{ rotate: 360, y: [0, -20, 0] }}
-          transition={{ duration: 20, repeat: Infinity, ease: "linear" }}
-        />
-        <motion.div
-          className="absolute bottom-20 right-32 w-16 h-16 border-2 border-white/20 rounded-full"
-          animate={{ scale: [1, 1.2, 1], rotate: [0, 180, 360] }}
-          transition={{ duration: 15, repeat: Infinity }}
-        />
-
-        <div className="container mx-auto px-6 max-w-5xl relative z-10">
-          <motion.div
-            initial={{ opacity: 0, y: 30 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.8 }}
-            className="text-center"
-          >
-            {/* Icon */}
-            <motion.div
-              initial={{ scale: 0, rotate: -180 }}
-              animate={{ scale: 1, rotate: 0 }}
-              transition={{ delay: 0.3, type: "spring", stiffness: 200 }}
-              className="inline-flex items-center justify-center w-20 h-20 bg-white/10 backdrop-blur-sm rounded-2xl mb-8"
-            >
-              <Shield className="w-10 h-10" />
-            </motion.div>
-
-            <h1 className="text-5xl md:text-6xl font-black mb-6 leading-tight">
-              Privacy Policy
-            </h1>
-            <p className="text-xl md:text-2xl font-light text-cyan-100 mb-8">
-              Chính sách Bảo mật
-            </p>
-
-            <div className="flex flex-col sm:flex-row items-center justify-center gap-6 text-sm">
-              <div className="flex items-center gap-2 bg-white/10 backdrop-blur-sm px-4 py-2 rounded-full">
-                <Calendar className="w-4 h-4" />
-                <span>Last Updated: January 1, 2025</span>
-              </div>
-              <div className="flex items-center gap-2 bg-white/10 backdrop-blur-sm px-4 py-2 rounded-full">
-                <FileText className="w-4 h-4" />
-                <span>Version 2.0</span>
-              </div>
-            </div>
-          </motion.div>
+        <div className="mb-10 border-b border-gray-200 pb-8">
+          <h1 className="text-3xl font-bold tracking-tight text-gray-900 md:text-4xl">
+            Chính sách bảo mật
+          </h1>
+          <p className="mt-4 max-w-3xl text-base leading-7 text-gray-600">
+            Quy định về việc thu thập, sử dụng, lưu trữ và bảo vệ thông tin
+            cá nhân của người dùng khi sử dụng phần mềm quản lý tài chính
+            cá nhân MeMe.
+          </p>
+          <p className="mt-4 text-sm text-gray-500">
+            Ngày cập nhật: 12/12/2026
+          </p>
         </div>
-      </section>
 
-      {/* TABLE OF CONTENTS */}
-      <section className="py-12 bg-white border-b border-slate-200">
-        <div className="container mx-auto px-6 max-w-5xl">
-          <h2 className="text-2xl font-bold mb-6 text-slate-900">
-            Table of Contents
-          </h2>
-          <div className="grid md:grid-cols-2 gap-4">
-            {sections.map((section, index) => (
-              <motion.a
-                key={section.id}
-                href={`#${section.id}`}
-                initial={{ opacity: 0, x: -20 }}
-                whileInView={{ opacity: 1, x: 0 }}
-                transition={{ delay: index * 0.05 }}
-                className="flex items-center gap-3 p-4 rounded-xl hover:bg-slate-50 transition-colors group"
-              >
-                <div className="w-10 h-10 bg-slate-100 rounded-lg flex items-center justify-center group-hover:bg-cyan-100 transition-colors">
-                  <section.icon className="w-5 h-5 text-slate-600 group-hover:text-cyan-600" />
-                </div>
-                <div className="flex-1">
-                  <div className="font-semibold text-slate-900 group-hover:text-cyan-600 transition-colors">
+        <div className="grid grid-cols-1 gap-12 lg:grid-cols-[250px_minmax(0,1fr)]">
+
+          {/* Sidebar */}
+          <aside className="lg:sticky lg:top-24 lg:self-start">
+            <div className="border-l-2 border-gray-200 pl-4">
+              <h2 className="mb-5 text-xs font-bold uppercase tracking-wider text-gray-500">
+                Nội dung chính sách
+              </h2>
+
+              <nav className="space-y-1">
+                {POLICY_SECTIONS.map((section) => (
+                  <a
+                    key={section.id}
+                    href={`#${section.id}`}
+                    onClick={(event) =>
+                      handleNavigate(event, section.id)
+                    }
+                    className={`block border-l-2 -ml-[18px] py-2 pl-4 text-sm leading-5 transition-colors duration-200 ${
+                      activeSection === section.id
+                        ? "border-sky-500 font-semibold text-sky-600"
+                        : "border-transparent text-gray-600 hover:text-sky-600 hover:border-sky-300"
+                    }`}
+                  >
                     {section.title}
-                  </div>
-                  <div className="text-sm text-slate-500">
-                    {section.titleVi}
-                  </div>
-                </div>
-              </motion.a>
-            ))}
-          </div>
-        </div>
-      </section>
+                  </a>
+                ))}
+              </nav>
+            </div>
+          </aside>
 
-      {/* MAIN CONTENT */}
-      <main className="py-20">
-        <div className="container mx-auto px-6 max-w-5xl">
-          <div className="space-y-16">
-            {sections.map((section, index) => (
-              <motion.section
-                key={section.id}
-                id={section.id}
-                initial={{ opacity: 0, y: 30 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ delay: index * 0.1 }}
-                className="scroll-mt-20"
-              >
-                {/* Section Header */}
-                <div className="flex items-start gap-6 mb-8">
-                  <div className="flex-shrink-0 w-14 h-14 bg-gradient-to-br from-cyan-500 to-blue-600 rounded-xl flex items-center justify-center shadow-lg">
-                    <section.icon className="w-7 h-7 text-white" />
-                  </div>
-                  <div className="flex-1">
-                    <h2 className="text-3xl font-black text-slate-900 mb-2">
-                      {section.title}
-                    </h2>
-                    <p className="text-xl font-semibold text-slate-600">
-                      {section.titleVi}
-                    </p>
-                  </div>
-                </div>
+          {/* Policy Content */}
+          <main className="min-w-0">
+            <div className="max-w-3xl">
 
-                {/* Content Card */}
-                <div className="bg-white rounded-2xl shadow-lg border border-slate-200 p-8 lg:p-10">
-                  <div className="space-y-6">
-                    {section.items.map((item, itemIndex) => (
-                      <div
-                        key={itemIndex}
-                        className="pb-6 border-b border-slate-100 last:border-0 last:pb-0"
+              <p className="mb-10 text-sm leading-7 text-gray-600">
+                Chính sách này áp dụng đối với người dùng đăng ký tài khoản
+                và sử dụng các chức năng của phần mềm MeMe.
+                Vui lòng đọc kỹ từng nội dung trước khi sử dụng dịch vụ.
+              </p>
+
+              {POLICY_SECTIONS.map((section) => (
+                <section
+                  key={section.id}
+                  id={section.id}
+                  className="mb-12 scroll-mt-28"
+                >
+                  <h2 className="mb-5 border-b border-gray-200 pb-3 text-xl font-bold text-gray-900">
+                    {section.title}
+                  </h2>
+
+                  <div className="space-y-4">
+                    {section.content?.map((paragraph, index) => (
+                      <p
+                        key={index}
+                        className="text-[15px] leading-8 text-gray-700 text-justify"
                       >
-                        <div className="flex items-start gap-3 mb-3">
-                          <CheckCircle className="w-5 h-5 text-cyan-600 flex-shrink-0 mt-0.5" />
-                          <p className="text-slate-700 leading-relaxed flex-1">
-                            {item.en}
-                          </p>
-                        </div>
-                        <div className="ml-8">
-                          <div className="inline-flex items-center gap-2 px-3 py-1 bg-slate-50 rounded-lg mb-2">
-                            <span className="text-xs font-semibold text-slate-600">
-                              🇻🇳 Tiếng Việt
-                            </span>
-                          </div>
-                          <p className="text-slate-600 leading-relaxed">
-                            {item.vi}
-                          </p>
-                        </div>
-                      </div>
+                        {paragraph}
+                      </p>
                     ))}
                   </div>
-                </div>
-              </motion.section>
-            ))}
-          </div>
 
-          {/* FOOTER NOTICE */}
-          <motion.div
-            initial={{ opacity: 0, y: 30 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            className="mt-20 bg-gradient-to-br from-cyan-50 to-blue-50 rounded-2xl p-10 border border-cyan-200"
-          >
-            <div className="flex items-start gap-6">
-              <div className="flex-shrink-0 w-12 h-12 bg-cyan-100 rounded-xl flex items-center justify-center">
-                <Shield className="w-6 h-6 text-cyan-600" />
-              </div>
-              <div>
-                <h3 className="text-xl font-bold text-slate-900 mb-3">
-                  Your Privacy Matters / Quyền riêng tư của bạn rất quan trọng
-                </h3>
-                <p className="text-slate-700 leading-relaxed mb-4">
-                  We are committed to protecting your privacy and maintaining
-                  the security of your personal information. This Privacy Policy
-                  explains how we collect, use, and safeguard your data. If you
-                  have any questions or concerns, please contact our privacy
-                  team at privacy@meme.app.
-                </p>
-                <p className="text-slate-600 leading-relaxed">
-                  Chúng tôi cam kết bảo vệ quyền riêng tư và duy trì bảo mật
-                  thông tin cá nhân của bạn. Chính sách Bảo mật này giải thích
-                  cách chúng tôi thu thập, sử dụng và bảo vệ dữ liệu của bạn.
-                  Nếu bạn có bất kỳ câu hỏi hoặc thắc mắc nào, vui lòng liên hệ
-                  với đội ngũ bảo mật của chúng tôi tại privacy@meme.app.
-                </p>
-              </div>
-            </div>
-          </motion.div>
-        </div>
-      </main>
+                  {section.subsections?.map((subsection) => (
+                    <div key={subsection.title} className="mt-6">
+                      <h3 className="mb-3 text-base font-semibold text-gray-900">
+                        {subsection.title}
+                      </h3>
+                      <ul className="list-disc space-y-2 pl-6">
+                        {subsection.items.map((item, index) => (
+                          <li
+                            key={index}
+                            className="text-[15px] leading-7 text-gray-700 text-justify"
+                          >
+                            {item}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  ))}
 
-      {/* CTA SECTION */}
-      <section className="py-20 bg-gradient-to-br from-slate-900 to-slate-800 text-white">
-        <div className="container mx-auto px-6 text-center max-w-4xl">
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-          >
-            <h2 className="text-4xl font-black mb-6">
-              Questions About Your Privacy?
-            </h2>
-            <p className="text-xl text-slate-300 mb-10">
-              Có câu hỏi về Quyền riêng tư của bạn?
-            </p>
-            <div className="flex flex-col sm:flex-row gap-4 justify-center">
-              <a
-                href="mailto:privacy@meme.app"
-                className="inline-flex items-center justify-center gap-3 px-8 py-4 bg-white text-slate-900 font-bold rounded-xl hover:bg-slate-100 transition-colors"
-              >
-                <Mail className="w-5 h-5" />
-                Contact Privacy Team
-              </a>
-              <a
-                href="/contact"
-                className="inline-flex items-center justify-center gap-3 px-8 py-4 bg-slate-700 text-white font-bold rounded-xl hover:bg-slate-600 transition-colors"
-              >
-                <Phone className="w-5 h-5" />
-                Contact Support
-              </a>
+                  {section.items && (
+                    <ul className="mt-5 list-disc space-y-3 pl-6">
+                      {section.items.map((item, index) => (
+                        <li
+                          key={index}
+                          className="text-[15px] leading-7 text-gray-700 text-justify"
+                        >
+                          {item}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </section>
+              ))}
+
+              <div className="border-t border-gray-200 pt-6">
+                <p className="text-sm leading-7 text-gray-600">
+                  MeMe trân trọng sự tin tưởng của người dùng.
+                  Chúng tôi cam kết không ngừng cải thiện các biện pháp
+                  bảo vệ dữ liệu và nâng cao tính an toàn trong quá trình
+                  cung cấp dịch vụ quản lý tài chính cá nhân.
+                </p>
+              </div>
+
             </div>
-          </motion.div>
+          </main>
+
         </div>
-      </section>
+      </div>
     </div>
   );
 };

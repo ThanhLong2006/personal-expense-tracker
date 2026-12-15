@@ -28,7 +28,7 @@ public class CategoryService {
      * Lấy tất cả danh mục của user (bao gồm system default)
      */
     @org.springframework.transaction.annotation.Transactional(readOnly = true)
-    @org.springframework.cache.annotation.Cacheable(value = "userCategories", key = "#userId")
+    @org.springframework.cache.annotation.Cacheable(value = "userCategoriesV2", key = "#userId")
     public List<Category> getUserCategories(Long userId) {
         return categoryRepository.findByUserIdOrSystemDefault(userId);
     }
@@ -37,7 +37,7 @@ public class CategoryService {
      * Lấy danh mục mặc định hệ thống
      */
     @org.springframework.transaction.annotation.Transactional(readOnly = true)
-    @org.springframework.cache.annotation.Cacheable(value = "systemCategories")
+    @org.springframework.cache.annotation.Cacheable(value = "systemCategoriesV2")
     public List<Category> getSystemDefaultCategories() {
         return categoryRepository.findBySystemDefaultTrueAndDeletedFalseOrderBySortOrderAscNameAsc();
     }
@@ -49,7 +49,7 @@ public class CategoryService {
      * Tạo danh mục mới cho user
      */
     @Transactional
-    @org.springframework.cache.annotation.CacheEvict(value = "userCategories", key = "#userId")
+    @org.springframework.cache.annotation.CacheEvict(value = "userCategoriesV2", key = "#userId")
     public Category createCategory(Long userId, String name, String type, String icon, String color,
                                   String description, Integer sortOrder, Long parentId) {
         User user = userRepository.findById(userId)
@@ -87,7 +87,7 @@ public class CategoryService {
      * Cập nhật danh mục
      */
     @Transactional
-    @org.springframework.cache.annotation.CacheEvict(value = "userCategories", key = "#userId")
+    @org.springframework.cache.annotation.CacheEvict(value = "userCategoriesV2", key = "#userId")
     public Category updateCategory(Long id, Long userId, String name, String type, String icon, String color,
                                   String description, Integer sortOrder, Long parentId) {
         Category category = categoryRepository.findByIdAndUserId(id, userId)
@@ -136,7 +136,7 @@ public class CategoryService {
      * Xóa danh mục (soft delete)
      */
     @Transactional
-    @org.springframework.cache.annotation.CacheEvict(value = "userCategories", key = "#userId")
+    @org.springframework.cache.annotation.CacheEvict(value = "userCategoriesV2", key = "#userId")
     public void deleteCategory(Long id, Long userId) {
         Category category = categoryRepository.findByIdAndUserId(id, userId)
             .orElseThrow(() -> new BusinessException(ErrorCode.CATEGORY_NOT_FOUND_OR_NO_PERMISSION));

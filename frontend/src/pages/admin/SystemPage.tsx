@@ -75,11 +75,11 @@ const AdminSystemPage = () => {
    * GIAO DIỆN CHUYÊN NGHIỆP - TEAL THEME
    */
   return (
-    <div className="space-y-6 pl-6">
+    <div className="space-y-6">
       {/* Header */}
       <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 pt-[10px]">
         <div className="mb-8">
-          <h1 className="text-3xl font-bold mb-2 text-slate-800 tracking-tight">
+          <h1 className="text-3xl font-bold mb-2 text-slate-800 dark:text-slate-100 tracking-tight">
             Cấu hình hệ thống
           </h1>
 
@@ -98,7 +98,7 @@ const AdminSystemPage = () => {
         <button
           onClick={() => createBackupMutation.mutate()}
           disabled={createBackupMutation.isPending}
-          className="btn border-none bg-teal-500 hover:bg-teal-600 text-white gap-2 transition-all duration-300 shadow-md hover:shadow-lg disabled:opacity-50 disabled:cursor-not-allowed"
+          className="btn border-none bg-[#0EA5E9] hover:bg-[#0284C7] text-white gap-2 transition-all duration-300 shadow-md hover:shadow-lg disabled:opacity-50 disabled:cursor-not-allowed"
         >
           {createBackupMutation.isPending ? (
             <>
@@ -230,7 +230,7 @@ const AdminSystemPage = () => {
               <button
                 onClick={() => createBackupMutation.mutate()}
                 disabled={createBackupMutation.isPending}
-                className="btn bg-teal-500 hover:bg-teal-600 text-white gap-2"
+                className="btn border-none bg-[#0EA5E9] hover:bg-[#0284C7] text-white gap-2"
               >
                 <FaPlus />
                 Tạo backup đầu tiên
@@ -291,7 +291,7 @@ const AdminSystemPage = () => {
                         <td className="px-6 py-4 text-right">
                           <button
                             onClick={() => handleDownload(backup.fileName)}
-                            className="inline-flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-teal-500 to-cyan-500 text-white rounded-lg font-medium hover:shadow-lg transition-all text-sm"
+                            className="inline-flex items-center gap-2 px-4 py-2 bg-[#0EA5E9] hover:bg-[#0284C7] text-white rounded-lg font-medium hover:shadow-lg transition-all text-sm"
                           >
                             <FaDownload size={14} />
                             Tải về

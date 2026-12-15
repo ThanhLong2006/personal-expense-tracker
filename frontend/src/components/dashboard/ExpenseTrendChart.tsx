@@ -13,14 +13,8 @@ import {
   Area,
 } from 'recharts'
 import { motion } from 'framer-motion'
-import React, { useState } from 'react'
+import { useState } from 'react'
 
-/**
- * Component biểu đồ xu hướng chi tiêu
- * - Có thể chuyển đổi giữa Bar, Line, Area chart
- * - Hiển thị theo ngày/tuần/tháng/năm
- * - Có animation
- */
 interface TrendData {
   date: string
   amount: number
@@ -36,6 +30,15 @@ export interface ExpenseTrendChartProps {
   type?: 'income' | 'expense' | 'both'
 }
 
+const formatCompactVnd = (value: number) => {
+  const abs = Math.abs(value)
+  if (abs === 0) return '0'
+  if (abs >= 1_000_000_000) return `${(value / 1_000_000_000).toFixed(1)} Tỷ`
+  if (abs >= 1_000_000) return `${(value / 1_000_000).toFixed(1)} Tr`
+  if (abs >= 1_000) return `${Math.round(value / 1_000)} K`
+  return `${value}`
+}
+
 const ExpenseTrendChart = ({
   data,
   period,
@@ -44,7 +47,6 @@ const ExpenseTrendChart = ({
 }: ExpenseTrendChartProps) => {
   const [chartType, setChartType] = useState<'bar' | 'line' | 'area'>('bar')
 
-  // Format số tiền
   const formatCurrency = (value: number) => {
     return new Intl.NumberFormat('vi-VN', {
       style: 'currency',
@@ -53,15 +55,24 @@ const ExpenseTrendChart = ({
     }).format(value)
   }
 
-  // Custom tooltip
-  const CustomTooltip = ({ active, payload, label }: any) => {
+  const CustomTooltip = ({
+    active,
+    payload,
+    label,
+  }: {
+    active?: boolean
+    payload?: Array<{ name?: string; value?: number; color?: string }>
+    label?: string | number
+  }) => {
     if (active && payload && payload.length) {
       return (
-        <div className="bg-base-100 p-3 rounded-xl shadow-lg border border-base-300">
-          <p className="font-semibold mb-2">{label}</p>
-          {payload.map((entry: any, index: number) => (
-            <p key={index} style={{ color: entry.color }} className="font-medium">
-              {entry.name}: {formatCurrency(entry.value)}
+        <div className="bg-white dark:bg-slate-800 p-3 rounded-xl shadow-xl border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-100">
+          <p className="font-semibold mb-1.5 text-xs text-slate-500 dark:text-slate-400">
+            {formatXAxisLabel(String(label ?? ''))}
+          </p>
+          {payload.map((entry, index: number) => (
+            <p key={index} style={{ color: entry.color }} className="font-bold text-sm">
+              {entry.name}: {formatCurrency(Number(entry.value || 0))}
             </p>
           ))}
         </div>
@@ -70,28 +81,18 @@ const ExpenseTrendChart = ({
     return null
   }
 
-  // Format label theo period
   const formatXAxisLabel = (tickItem: string) => {
     try {
-      if (period === 'day') {
-        return new Date(tickItem).toLocaleDateString('vi-VN', {
+      const date = new Date(tickItem)
+      if (isNaN(date.getTime())) return tickItem
+
+      if (period === 'day' || period === 'week') {
+        return date.toLocaleDateString('vi-VN', {
           day: '2-digit',
           month: '2-digit',
         })
-      } else if (period === 'week') {
-        // Nếu tickItem là ngày đầu tuần dạng yyyy-MM-dd
-        const date = new Date(tickItem);
-        if (isNaN(date.getTime())) return `Tuần ${tickItem}`;
-        // Lấy số tuần trong năm (thư viện date-fns có phương thức này nhưng ở đây ta dùng logic đơn giản)
-        // Hoặc hiển thị ngày bắt đầu tuần
-        return format(date, "dd/MM");
-      } else if (period === 'month') {
-        const date = new Date(tickItem);
-        if (isNaN(date.getTime())) return tickItem;
-        return date.toLocaleDateString('vi-VN', {
-          month: 'short',
-          year: 'numeric',
-        })
+      } else if (period === 'month' || period === 'year') {
+        return `T${date.getMonth() + 1}/${String(date.getFullYear()).slice(-2)}`
       }
       return tickItem
     } catch {
@@ -99,17 +100,9 @@ const ExpenseTrendChart = ({
     }
   }
 
-  // Helper date formatter for week since we don't have date-fns imported here directly unless we import it.
-  // We can use Intl.
-  const format = (date: Date, fmt: string) => {
-    // Basic fallback since we don't want to add huge dependencies if not needed
-    // But Dashboard passes ISO strings inside TrendData
-    return date.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit' });
-  }
-
   if (loading) {
     return (
-      <div className="h-80 flex items-center justify-center">
+      <div className="h-[340px] flex items-center justify-center">
         <span className="loading loading-spinner loading-lg text-primary"></span>
       </div>
     )
@@ -117,152 +110,194 @@ const ExpenseTrendChart = ({
 
   if (data.length === 0) {
     return (
-      <div className="h-80 flex items-center justify-center">
+      <div className="h-[340px] flex items-center justify-center">
         <div className="text-center">
-          <p className="text-base-content/50">Chưa có dữ liệu</p>
+          <p className="text-slate-400">Chưa có dữ liệu</p>
         </div>
       </div>
     )
   }
 
+  const commonMargin = { top: 16, right: 20, left: 10, bottom: 20 }
+
   return (
     <motion.div
-      initial={{ opacity: 0, y: 20 }}
+      initial={{ opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
-      className="w-full"
+      className="w-full min-w-0"
     >
       {/* Chart type selector */}
-      <div className="flex justify-end mb-4 gap-2">
+      <div className="flex justify-end mb-3 gap-2">
         <button
+          type="button"
           onClick={() => setChartType('bar')}
-          className={`btn btn-sm ${chartType === 'bar' ? 'btn-primary' : 'btn-ghost'
-            }`}
+          className={`btn btn-xs sm:btn-sm ${
+            chartType === 'bar'
+              ? 'bg-[#0EA5E9] text-white border-none'
+              : 'btn-ghost text-slate-600 dark:text-slate-300'
+          }`}
         >
           Cột
         </button>
         <button
+          type="button"
           onClick={() => setChartType('line')}
-          className={`btn btn-sm ${chartType === 'line' ? 'btn-primary' : 'btn-ghost'
-            }`}
+          className={`btn btn-xs sm:btn-sm ${
+            chartType === 'line'
+              ? 'bg-[#0EA5E9] text-white border-none'
+              : 'btn-ghost text-slate-600 dark:text-slate-300'
+          }`}
         >
           Đường
         </button>
         <button
+          type="button"
           onClick={() => setChartType('area')}
-          className={`btn btn-sm ${chartType === 'area' ? 'btn-primary' : 'btn-ghost'
-            }`}
+          className={`btn btn-xs sm:btn-sm ${
+            chartType === 'area'
+              ? 'bg-[#0EA5E9] text-white border-none'
+              : 'btn-ghost text-slate-600 dark:text-slate-300'
+          }`}
         >
           Vùng
         </button>
       </div>
 
       {/* Chart */}
-      <div className="h-80">
+      <div className="h-[320px] w-full min-w-0">
         <ResponsiveContainer width="100%" height="100%">
           {chartType === 'bar' ? (
-            <BarChart data={data}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#e0e0e0" />
+            <BarChart data={data} margin={commonMargin}>
+              <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#cbd5e1" opacity={0.4} />
               <XAxis
                 dataKey="date"
                 tickFormatter={formatXAxisLabel}
-                stroke="#666"
+                stroke="#94a3b8"
+                tick={{ fontSize: 11, fill: '#64748b', fontWeight: 600 }}
+                tickMargin={8}
+                minTickGap={16}
+                height={36}
               />
               <YAxis
-                tickFormatter={(value) => formatCurrency(value)}
-                stroke="#666"
+                width={68}
+                tickFormatter={formatCompactVnd}
+                stroke="#94a3b8"
+                tick={{ fontSize: 11, fill: '#64748b', fontWeight: 600 }}
+                axisLine={false}
+                tickLine={false}
               />
               <Tooltip content={<CustomTooltip />} />
-              <Legend />
+              <Legend wrapperStyle={{ paddingTop: 8 }} />
               {(type === 'expense' || type === 'both') && (
                 <Bar
                   dataKey="chi"
-                  fill="#ef4444"
+                  fill="#F97316"
                   name="Chi tiêu"
-                  radius={[4, 4, 0, 0]}
-                  animationDuration={800}
+                  radius={[6, 6, 0, 0]}
+                  animationDuration={700}
                 />
               )}
               {(type === 'income' || type === 'both') && (
                 <Bar
                   dataKey="thu"
-                  fill="#10b981"
+                  fill="#0EA5E9"
                   name="Thu nhập"
-                  radius={[4, 4, 0, 0]}
-                  animationDuration={800}
+                  radius={[6, 6, 0, 0]}
+                  animationDuration={700}
                 />
               )}
             </BarChart>
           ) : chartType === 'line' ? (
-            <LineChart data={data}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#e0e0e0" />
+            <LineChart data={data} margin={commonMargin}>
+              <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#cbd5e1" opacity={0.4} />
               <XAxis
                 dataKey="date"
                 tickFormatter={formatXAxisLabel}
-                stroke="#666"
+                stroke="#94a3b8"
+                tick={{ fontSize: 11, fill: '#64748b', fontWeight: 600 }}
+                tickMargin={8}
+                minTickGap={16}
+                height={36}
               />
               <YAxis
-                tickFormatter={(value) => formatCurrency(value)}
-                stroke="#666"
+                width={68}
+                tickFormatter={formatCompactVnd}
+                stroke="#94a3b8"
+                tick={{ fontSize: 11, fill: '#64748b', fontWeight: 600 }}
+                axisLine={false}
+                tickLine={false}
               />
               <Tooltip content={<CustomTooltip />} />
-              <Legend />
+              <Legend wrapperStyle={{ paddingTop: 8 }} />
               {(type === 'expense' || type === 'both') && (
                 <Line
                   type="monotone"
                   dataKey="chi"
-                  stroke="#ef4444"
+                  stroke="#F97316"
                   strokeWidth={3}
                   name="Chi tiêu"
-                  dot={{ fill: '#ef4444', r: 4 }}
-                  animationDuration={800}
+                  dot={{ fill: '#F97316', r: 4 }}
+                  activeDot={{ r: 6 }}
+                  animationDuration={700}
                 />
               )}
               {(type === 'income' || type === 'both') && (
                 <Line
                   type="monotone"
                   dataKey="thu"
-                  stroke="#10b981"
+                  stroke="#0EA5E9"
                   strokeWidth={3}
                   name="Thu nhập"
-                  dot={{ fill: '#10b981', r: 4 }}
-                  animationDuration={800}
+                  dot={{ fill: '#0EA5E9', r: 4 }}
+                  activeDot={{ r: 6 }}
+                  animationDuration={700}
                 />
               )}
             </LineChart>
           ) : (
-            <AreaChart data={data}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#e0e0e0" />
+            <AreaChart data={data} margin={commonMargin}>
+              <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#cbd5e1" opacity={0.4} />
               <XAxis
                 dataKey="date"
                 tickFormatter={formatXAxisLabel}
-                stroke="#666"
+                stroke="#94a3b8"
+                tick={{ fontSize: 11, fill: '#64748b', fontWeight: 600 }}
+                tickMargin={8}
+                minTickGap={16}
+                height={36}
               />
               <YAxis
-                tickFormatter={(value) => formatCurrency(value)}
-                stroke="#666"
+                width={68}
+                tickFormatter={formatCompactVnd}
+                stroke="#94a3b8"
+                tick={{ fontSize: 11, fill: '#64748b', fontWeight: 600 }}
+                axisLine={false}
+                tickLine={false}
               />
               <Tooltip content={<CustomTooltip />} />
-              <Legend />
+              <Legend wrapperStyle={{ paddingTop: 8 }} />
               {(type === 'expense' || type === 'both') && (
                 <Area
                   type="monotone"
                   dataKey="chi"
-                  stroke="#ef4444"
-                  fill="#ef4444"
-                  fillOpacity={0.3}
+                  stroke="#F97316"
+                  strokeWidth={2}
+                  fill="#F97316"
+                  fillOpacity={0.25}
                   name="Chi tiêu"
-                  animationDuration={800}
+                  animationDuration={700}
                 />
               )}
               {(type === 'income' || type === 'both') && (
                 <Area
                   type="monotone"
                   dataKey="thu"
-                  stroke="#10b981"
-                  fill="#10b981"
-                  fillOpacity={0.3}
+                  stroke="#0EA5E9"
+                  strokeWidth={2}
+                  fill="#0EA5E9"
+                  fillOpacity={0.25}
                   name="Thu nhập"
-                  animationDuration={800}
+                  animationDuration={700}
                 />
               )}
             </AreaChart>
@@ -274,4 +309,3 @@ const ExpenseTrendChart = ({
 }
 
 export default ExpenseTrendChart
-

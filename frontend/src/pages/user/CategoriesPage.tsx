@@ -6,7 +6,6 @@ import {
   FaPlus,
   FaTrashCan,
   FaChartSimple,
-  FaXmark,
   FaMagnifyingGlass,
   FaFilter,
   FaEllipsisVertical,
@@ -16,62 +15,18 @@ import {
   FaArrowTrendUp,
   FaArrowTrendDown,
   FaCoins,
-  FaHouse,
-  FaCartShopping,
-  FaBurger,
-  FaCarSide,
-  FaGamepad as FaGamepadSolid,
-  FaHeartPulse,
-  FaGifts,
-  FaBookOpen,
-  FaHeadphones,
-  FaCameraRetro,
-  FaPlaneUp,
-  FaShirt,
-  FaDesktop,
-  FaMoneyBills,
-  FaMugHot,
-  FaBusSimple,
-  FaVideo,
-  FaUserGraduate,
-  FaKitMedical,
+  FaLock,
 } from "react-icons/fa6";
-import {
-  FaUtensils,
-  FaCar,
-  FaGamepad,
-  FaHome,
-  FaShoppingCart,
-  FaHeart,
-  FaGift,
-  FaBook,
-  FaMusic,
-  FaCamera,
-  FaPlane,
-  FaTshirt,
-  FaLaptop,
-  FaMoneyBill,
-  FaCoffee,
-  FaBus,
-  FaFilm,
-  FaGraduationCap,
-  FaMedkit,
-} from "react-icons/fa";
-
-// ============================================
-// LOGIC TỪ CODE 5 - Import API functions
-// ============================================
 import {
   getCategories,
   createCategory,
   updateCategory,
   deleteCategory,
 } from "../../api/categories";
-import QuickActions from "../../components/dashboard/QuickActions";
+import api from "../../api/axios";
+import CategoryIcon, { AVAILABLE_CATEGORY_ICONS } from "../../components/categories/CategoryIcon";
+import CategorySelector from "../../components/categories/CategorySelector";
 
-/**
- * Interface cho Category (từ code 5)
- */
 interface Category {
   id: number;
   name: string;
@@ -80,16 +35,12 @@ interface Category {
   type: "expense" | "income";
   systemDefault?: boolean;
   parentId?: number | null;
-  children?: Category[];
   transactionCount?: number;
   totalAmount?: number;
   createdAt?: string;
   updatedAt?: string;
 }
 
-/**
- * Interface cho CategoryForm (từ code 5)
- */
 interface CategoryForm {
   name: string;
   color: string;
@@ -98,169 +49,135 @@ interface CategoryForm {
   parentId?: number | null;
 }
 
-/**
- * Interface cho Filter (từ giao diện code 4)
- */
 interface Filter {
   search: string;
   type: "all" | "income" | "expense";
+  ownership: "all" | "custom" | "system";
   sortBy: "name" | "count" | "amount" | "date";
   sortOrder: "asc" | "desc";
 }
 
-/**
- * Component CategoriesPage chính
- */
 const CategoriesPage = () => {
   const queryClient = useQueryClient();
 
-  // ============================================
-  // LOGIC TỪ CODE 5 - Helper function
-  // ============================================
   const extractErrorMessage = (err: unknown, fallback = "Lỗi") => {
     if (!err) return fallback;
     if (typeof err === "string") return err;
-    if (err instanceof Error) return err.message;
     const axiosLike = err as { response?: { data?: { message?: string } } };
-    return axiosLike.response?.data?.message || fallback;
+    if (axiosLike.response?.data?.message) return axiosLike.response.data.message;
+    if (err instanceof Error) return err.message;
+    return fallback;
   };
 
-  // State quản lý pagination
-  const [page, setPage] = useState(0);
-  const [size] = useState(20);
-
-  // State quản lý filters
   const [filters, setFilters] = useState<Filter>({
     search: "",
     type: "all",
+    ownership: "all",
     sortBy: "name",
     sortOrder: "asc",
   });
 
-  // State quản lý modal
   const [showAddModal, setShowAddModal] = useState(false);
   const [showEditModal, setShowEditModal] = useState(false);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
-
-  // State quản lý selected categories
   const [selectedCategories, setSelectedCategories] = useState<number[]>([]);
-
-  // State quản lý editing category
   const [editingCategory, setEditingCategory] = useState<Category | null>(null);
-
-  // State quản lý statistics
   const [showStatistics, setShowStatistics] = useState(false);
-
-  // Show filter
   const [showFilters, setShowFilters] = useState(false);
 
-  // State cho form thêm/sửa danh mục (từ code 5)
-  const [formData, setFormData] = useState<CategoryForm>({
-    name: "",
-    color: "#ff0000",
-    icon: "🍔",
-    type: "expense",
-  });
-
-  // State cho form fields riêng (từ code 4)
   const [categoryName, setCategoryName] = useState("");
-  const [categoryType, setCategoryType] = useState<"expense" | "income">(
-    "expense"
-  );
+  const [categoryType, setCategoryType] = useState<"expense" | "income">("expense");
   const [selectedIcon, setSelectedIcon] = useState("FaUtensils");
   const [parentId, setParentId] = useState<number | null>(null);
 
-  // Force refresh state
-  const [refreshKey, setRefreshKey] = useState(0);
-
-  // Available icons (từ giao diện code 4)
-  const availableIcons = [
-    { name: "FaUtensils", component: FaBurger, label: "Ăn uống" },
-    { name: "FaCar", component: FaCarSide, label: "Xe cộ" },
-    { name: "FaGamepad", component: FaGamepadSolid, label: "Giải trí" },
-    { name: "FaHome", component: FaHouse, label: "Nhà cửa" },
-    { name: "FaShoppingCart", component: FaCartShopping, label: "Mua sắm" },
-    { name: "FaHeart", component: FaHeartPulse, label: "Sức khỏe" },
-    { name: "FaGift", component: FaGifts, label: "Quà tặng" },
-    { name: "FaBook", component: FaBookOpen, label: "Giáo dục" },
-    { name: "FaMusic", component: FaHeadphones, label: "Âm nhạc" },
-    { name: "FaCamera", component: FaCameraRetro, label: "Nhiếp ảnh" },
-    { name: "FaPlane", component: FaPlaneUp, label: "Du lịch" },
-    { name: "FaTshirt", component: FaShirt, label: "Thời trang" },
-    { name: "FaLaptop", component: FaDesktop, label: "Công nghệ" },
-    { name: "FaMoneyBill", component: FaMoneyBills, label: "Tiền bạc" },
-    { name: "FaCoffee", component: FaMugHot, label: "Cà phê" },
-    { name: "FaBus", component: FaBusSimple, label: "Giao thông" },
-    { name: "FaFilm", component: FaVideo, label: "Phim ảnh" },
-    { name: "FaGraduationCap", component: FaUserGraduate, label: "Học tập" },
-    { name: "FaMedkit", component: FaKitMedical, label: "Y tế" },
-  ];
-
-  // Tính số lượng bộ lọc đang được áp dụng
-  const activeFiltersCount = [filters.search].filter(Boolean).length;
-
-  // ============================================
-  // LOGIC TỪ CODE 5 - Queries với defensive parsing
-  // ============================================
-
-  const { data: categories, isLoading } = useQuery({
+  // Query danh mục
+  const { data: rawCategories, isLoading } = useQuery({
     queryKey: ["categories"],
     queryFn: getCategories,
   });
 
+  // Query giao dịch để tính số lượng & tổng tiền theo danh mục
+  const { data: transactionsList } = useQuery({
+    queryKey: ["categories", "tx-summary"],
+    queryFn: async () => {
+      const res = await api.get("/transactions", { params: { page: 0, size: 10000 } });
+      return res.data?.data?.content || [];
+    },
+  });
+
+  // Ghép thống kê vào danh mục
+  const categories = useMemo<Category[]>(() => {
+    const base = ((rawCategories as Category[]) || []).map((c) => ({ ...c }));
+    const countMap = new Map<number, { count: number; total: number }>();
+
+    if (Array.isArray(transactionsList)) {
+      transactionsList.forEach((tx: { amount?: number | string; category?: { id?: number } }) => {
+        const catId = tx.category?.id;
+        if (!catId) return;
+        const curr = countMap.get(catId) || { count: 0, total: 0 };
+        curr.count += 1;
+        curr.total += Number(tx.amount || 0);
+        countMap.set(catId, curr);
+      });
+    }
+
+    return base.map((c) => {
+      const stat = countMap.get(c.id);
+      return {
+        ...c,
+        transactionCount: stat?.count ?? c.transactionCount ?? 0,
+        totalAmount: stat?.total ?? c.totalAmount ?? 0,
+      };
+    });
+  }, [rawCategories, transactionsList]);
+
+  const invalidateAll = () => {
+    queryClient.invalidateQueries({ queryKey: ["categories"] });
+    queryClient.invalidateQueries({ queryKey: ["transactions"] });
+    queryClient.invalidateQueries({ queryKey: ["dashboard"] });
+    queryClient.invalidateQueries({ queryKey: ["statistics-category"] });
+  };
+
+  const resetModalForm = () => {
+    setCategoryName("");
+    setSelectedIcon("FaUtensils");
+    setCategoryType("expense");
+    setParentId(null);
+  };
+
   const createMutation = useMutation({
     mutationFn: createCategory,
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["categories"] });
-      queryClient.invalidateQueries({ queryKey: ["transactions"] });
-      queryClient.invalidateQueries({ queryKey: ["dashboard"] });
-      queryClient.invalidateQueries({ queryKey: ["statistics"] });
+      invalidateAll();
       toast.success("Thêm danh mục thành công");
       setShowAddModal(false);
-      setCategoryName("");
-      setSelectedIcon("FaUtensils");
-      setCategoryType("expense");
-      setFormData({
-        name: "",
-        color: "#ff0000",
-        icon: "🍔",
-        type: "expense",
-      });
+      resetModalForm();
     },
-    onError: (err: unknown) =>
-      toast.error(extractErrorMessage(err, "Lỗi thêm danh mục")),
+    onError: (err: unknown) => toast.error(extractErrorMessage(err, "Lỗi thêm danh mục")),
   });
 
   const updateMutation = useMutation({
-    mutationFn: ({ id, data }: { id: number; data: CategoryForm }) =>
-      updateCategory(id, data),
+    mutationFn: ({ id, data }: { id: number; data: CategoryForm }) => updateCategory(id, data),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["categories"] });
-      queryClient.invalidateQueries({ queryKey: ["transactions"] });
-      queryClient.invalidateQueries({ queryKey: ["dashboard"] });
-      queryClient.invalidateQueries({ queryKey: ["statistics"] });
-      toast.success("Cập nhật thành công");
+      invalidateAll();
+      toast.success("Cập nhật danh mục thành công");
       setShowEditModal(false);
       setEditingCategory(null);
+      resetModalForm();
     },
-    onError: (err: unknown) =>
-      toast.error(extractErrorMessage(err, "Lỗi cập nhật")),
+    onError: (err: unknown) => toast.error(extractErrorMessage(err, "Lỗi cập nhật danh mục")),
   });
 
   const deleteMutation = useMutation({
     mutationFn: deleteCategory,
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["categories"] });
-      queryClient.invalidateQueries({ queryKey: ["transactions"] });
-      queryClient.invalidateQueries({ queryKey: ["dashboard"] });
-      queryClient.invalidateQueries({ queryKey: ["statistics"] });
+      invalidateAll();
       toast.success("Đã xóa danh mục");
       setShowDeleteModal(false);
       setEditingCategory(null);
       setSelectedCategories([]);
     },
-    onError: (err: unknown) =>
-      toast.error(extractErrorMessage(err, "Lỗi xóa danh mục")),
+    onError: (err: unknown) => toast.error(extractErrorMessage(err, "Lỗi xóa danh mục")),
   });
 
   const deleteManyMutation = useMutation({
@@ -270,40 +187,33 @@ const CategoriesPage = () => {
     onSuccess: () => {
       toast.success("Xóa các danh mục thành công!");
       setSelectedCategories([]);
-      queryClient.invalidateQueries({ queryKey: ["categories"] });
-      queryClient.invalidateQueries({ queryKey: ["transactions"] });
-      queryClient.invalidateQueries({ queryKey: ["dashboard"] });
-      queryClient.invalidateQueries({ queryKey: ["statistics"] });
+      invalidateAll();
     },
     onError: (err: unknown) => {
       toast.error(extractErrorMessage(err, "Lỗi xóa danh mục"));
     },
   });
 
-  // Filtered and sorted categories
   const processedCategories = useMemo(() => {
-    const rawCategories = (categories as Category[] | undefined) || [];
-
-    if (!rawCategories || rawCategories.length === 0) {
-      return [];
-    }
-
-    let result = [...rawCategories];
+    let result = [...categories];
 
     if (filters.search) {
       const searchLower = filters.search.toLowerCase();
-      result = result.filter((c: Category) => {
-        return c.name?.toLowerCase().includes(searchLower);
-      });
+      result = result.filter((c) => c.name?.toLowerCase().includes(searchLower));
     }
 
     if (filters.type !== "all") {
-      result = result.filter((c: Category) => c.type === filters.type);
+      result = result.filter((c) => c.type === filters.type);
     }
 
-    result.sort((a: Category, b: Category) => {
-      let comparison = 0;
+    if (filters.ownership === "custom") {
+      result = result.filter((c) => !c.systemDefault);
+    } else if (filters.ownership === "system") {
+      result = result.filter((c) => Boolean(c.systemDefault));
+    }
 
+    result.sort((a, b) => {
+      let comparison = 0;
       switch (filters.sortBy) {
         case "name":
           comparison = a.name.localeCompare(b.name);
@@ -316,57 +226,30 @@ const CategoriesPage = () => {
           break;
         case "date":
           comparison =
-            new Date(a.createdAt || new Date()).getTime() -
-            new Date(b.createdAt || new Date()).getTime();
+            new Date(a.createdAt || 0).getTime() - new Date(b.createdAt || 0).getTime();
           break;
       }
-
       return filters.sortOrder === "asc" ? comparison : -comparison;
     });
 
     return result;
   }, [categories, filters]);
 
-  // Tính toán statistics
+  const deletableVisibleIds = useMemo(
+    () => processedCategories.filter((c) => !c.systemDefault).map((c) => c.id),
+    [processedCategories]
+  );
+
   const statistics = useMemo(() => {
-    const rawCategories = (categories as Category[] | undefined) || [];
+    const total = categories.length;
+    const income = categories.filter((c) => c.type === "income").length;
+    const expense = categories.filter((c) => c.type === "expense").length;
+    const totalTransactions = categories.reduce((sum, c) => sum + (c.transactionCount || 0), 0);
+    const totalAmount = categories.reduce((sum, c) => sum + (c.totalAmount || 0), 0);
 
-    if (!rawCategories || rawCategories.length === 0) {
-      return {
-        total: 0,
-        income: 0,
-        expense: 0,
-        totalTransactions: 0,
-        totalAmount: 0,
-      };
-    }
-
-    const total = rawCategories.length;
-    const income = rawCategories.filter(
-      (c: Category) => c.type === "income"
-    ).length;
-    const expense = rawCategories.filter(
-      (c: Category) => c.type === "expense"
-    ).length;
-    const totalTransactions = rawCategories.reduce(
-      (sum: number, c: Category) => sum + (c.transactionCount || 0),
-      0
-    );
-    const totalAmount = rawCategories.reduce(
-      (sum: number, c: Category) => sum + (c.totalAmount || 0),
-      0
-    );
-
-    return {
-      total,
-      income,
-      expense,
-      totalTransactions,
-      totalAmount,
-    };
+    return { total, income, expense, totalTransactions, totalAmount };
   }, [categories]);
 
-  // Format currency
   const formatCurrency = useCallback((value: number) => {
     return new Intl.NumberFormat("vi-VN", {
       style: "currency",
@@ -375,7 +258,6 @@ const CategoriesPage = () => {
     }).format(value);
   }, []);
 
-  // Handler: Submit form (logic từ code 5)
   const handleSubmit = useCallback(() => {
     if (!categoryName.trim()) {
       toast.error("Vui lòng nhập tên danh mục");
@@ -391,25 +273,17 @@ const CategoriesPage = () => {
     };
 
     createMutation.mutate(data);
-    setParentId(null);
   }, [categoryName, categoryType, selectedIcon, parentId, createMutation]);
 
-  // Handler: Edit category
   const handleEdit = useCallback((category: Category) => {
     setEditingCategory(category);
     setCategoryName(category.name);
     setSelectedIcon(category.icon || "FaUtensils");
     setCategoryType(category.type);
-    setFormData({
-      name: category.name,
-      color: category.color || "#000000",
-      icon: category.icon || "📝",
-      type: category.type,
-    });
+    setParentId(category.parentId ?? null);
     setShowEditModal(true);
   }, []);
 
-  // Handler: Update category (logic từ code 5)
   const handleUpdate = useCallback(() => {
     if (!editingCategory || !categoryName.trim()) {
       toast.error("Vui lòng nhập tên danh mục");
@@ -425,121 +299,60 @@ const CategoriesPage = () => {
     };
 
     updateMutation.mutate({ id: editingCategory.id, data });
-    setParentId(null);
-  }, [
-    editingCategory,
-    categoryName,
-    selectedIcon,
-    categoryType,
-    parentId,
-    updateMutation,
-  ]);
+  }, [editingCategory, categoryName, selectedIcon, categoryType, parentId, updateMutation]);
 
-  // Handler: Delete category
   const handleDelete = useCallback((category: Category) => {
+    if (category.systemDefault) {
+      toast.error("Không thể xóa danh mục mặc định của hệ thống");
+      return;
+    }
     setEditingCategory(category);
     setShowDeleteModal(true);
   }, []);
 
-  // Handler: Confirm delete (logic từ code 5 với window.confirm)
   const handleConfirmDelete = useCallback(() => {
     if (editingCategory) {
-      if (window.confirm("Bạn có chắc muốn xóa danh mục này?")) {
-        deleteMutation.mutate(editingCategory.id);
-      }
+      deleteMutation.mutate(editingCategory.id);
     }
   }, [editingCategory, deleteMutation]);
 
-  // Handler: Delete selected categories
   const handleDeleteSelected = useCallback(() => {
-    if (selectedCategories.length > 0) {
-      if (
-        window.confirm(
-          `Bạn có chắc muốn xóa ${selectedCategories.length} danh mục?`
-        )
-      ) {
-        deleteManyMutation.mutate(selectedCategories);
-      }
+    if (selectedCategories.length === 0) return;
+    if (window.confirm(`Bạn có chắc muốn xóa ${selectedCategories.length} danh mục đã chọn?`)) {
+      deleteManyMutation.mutate(selectedCategories);
     }
   }, [selectedCategories, deleteManyMutation]);
 
-  // Handler: Toggle category selection
-  const handleToggleCategory = useCallback((categoryId: number) => {
+  const handleToggleCategory = useCallback((category: Category) => {
+    if (category.systemDefault) {
+      toast.error("Danh mục hệ thống không thể xóa hàng loạt");
+      return;
+    }
     setSelectedCategories((prev) =>
-      prev.includes(categoryId)
-        ? prev.filter((id) => id !== categoryId)
-        : [...prev, categoryId]
+      prev.includes(category.id)
+        ? prev.filter((id) => id !== category.id)
+        : [...prev, category.id]
     );
   }, []);
 
-  // Handler: Select all categories
   const handleSelectAll = useCallback(() => {
-    if (selectedCategories.length === processedCategories.length) {
+    if (deletableVisibleIds.length === 0) {
+      toast("Chỉ có danh mục của riêng bạn mới có thể chọn để xóa");
+      return;
+    }
+    if (selectedCategories.length === deletableVisibleIds.length) {
       setSelectedCategories([]);
     } else {
-      setSelectedCategories(processedCategories.map((c) => c.id));
+      setSelectedCategories(deletableVisibleIds);
     }
-  }, [selectedCategories.length, processedCategories]);
+  }, [selectedCategories.length, deletableVisibleIds]);
 
-  // Get icon component
-  const getIconComponent = useCallback((iconName: string) => {
-    type IconComponent = React.ComponentType<{ className?: string }>;
-    const iconMap: { [key: string]: IconComponent } = {
-      FaUtensils: FaBurger,
-      FaCar: FaCarSide,
-      FaGamepad: FaGamepadSolid,
-      FaHome: FaHouse,
-      FaShoppingCart: FaCartShopping,
-      FaHeart: FaHeartPulse,
-      FaGift: FaGifts,
-      FaBook: FaBookOpen,
-      FaMusic: FaHeadphones,
-      FaCamera: FaCameraRetro,
-      FaPlane: FaPlaneUp,
-      FaTshirt: FaShirt,
-      FaLaptop: FaDesktop,
-      FaMoneyBill: FaMoneyBills,
-      FaCoffee: FaMugHot,
-      FaBus: FaBusSimple,
-      FaFilm: FaVideo,
-      FaGraduationCap: FaUserGraduate,
-      FaMedkit: FaKitMedical,
-      ...Object.fromEntries(
-        [
-          FaUtensils,
-          FaCar,
-          FaGamepad,
-          FaHome,
-          FaShoppingCart,
-          FaHeart,
-          FaGift,
-          FaBook,
-          FaMusic,
-          FaCamera,
-          FaPlane,
-          FaTshirt,
-          FaLaptop,
-          FaMoneyBill,
-          FaCoffee,
-          FaBus,
-          FaFilm,
-          FaGraduationCap,
-          FaMedkit,
-        ].map((icon) => [icon.name, icon])
-      ),
-    };
-    return iconMap[iconName] || FaBurger;
-  }, []);
-
-  // ============================================
-  // GIAO DIỆN CODE 4 - Y CHANG TOÀN BỘ JSX
-  // ============================================
   return (
-    <div className="space-y-6 pl-6">
-      {/* Header - GIAO DIỆN CODE 4 */}
-      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 pt-[10px]">
-        <div className="mb-8">
-          <h1 className="text-3xl font-bold mb-2 text-slate-800 tracking-tight">
+    <div className="space-y-6">
+      {/* Header */}
+      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 pt-2">
+        <div>
+          <h1 className="text-3xl font-bold mb-2 text-slate-800 dark:text-white tracking-tight">
             Quản lý danh mục
           </h1>
 
@@ -550,9 +363,9 @@ const CategoriesPage = () => {
             </span>
 
             <span className="text-[13px] font-medium text-slate-400">
-              Danh mục lần cuối cùng:
-              <span className="text-slate-600 font-bold ml-1 italic group-hover:text-[#00C4B4] transition-colors">
-                {statistics.total > 0 ? "vừa cập nhật" : "Chưa có danh mục"}
+              Tổng số danh mục hiện có:
+              <span className="text-slate-600 dark:text-slate-200 font-bold ml-1 italic group-hover:text-[#00C4B4] transition-colors">
+                {statistics.total > 0 ? `${statistics.total} danh mục` : "Chưa có danh mục"}
               </span>
             </span>
           </div>
@@ -561,16 +374,25 @@ const CategoriesPage = () => {
         {/* Actions */}
         <div className="flex items-center gap-3 flex-wrap">
           <button
-            onClick={() => setShowAddModal(true)}
-            className="btn border-none bg-slate-200 hover:bg-[#00C4B4] hover:text-white text-slate-700 gap-2 transition-all duration-300 shadow-sm"
+            type="button"
+            onClick={() => {
+              resetModalForm();
+              setShowAddModal(true);
+            }}
+            className="btn border-none bg-[#0EA5E9] hover:bg-[#0284C7] text-white gap-2 transition-all duration-300 shadow-sm"
           >
             <FaPlus size={14} />
             <span className="font-bold">Thêm danh mục</span>
           </button>
 
           <button
+            type="button"
             onClick={() => setShowStatistics(!showStatistics)}
-            className="btn btn-ghost hover:bg-purple-50 text-slate-900 hover:text-purple-600 gap-2 transition-all duration-300"
+            className={`btn gap-2 transition-all duration-300 ${
+              showStatistics
+                ? "bg-[#0EA5E9] text-white border-none hover:bg-[#0284C7]"
+                : "btn-outline border-[#0EA5E9]/50 text-[#0EA5E9] hover:bg-[#0EA5E9] hover:text-white hover:border-[#0EA5E9]"
+            }`}
           >
             <FaChartSimple size={14} />
             <span className="font-semibold">Thống kê</span>
@@ -578,116 +400,93 @@ const CategoriesPage = () => {
         </div>
       </div>
 
-      {/* Statistics Panel - GIAO DIỆN CODE 4 */}
+      {/* Statistics Panel */}
       <AnimatePresence>
         {showStatistics && (
           <motion.div
             initial={{ opacity: 0, height: 0 }}
             animate={{ opacity: 1, height: "auto" }}
             exit={{ opacity: 0, height: 0 }}
-            className="bg-gradient-to-r from-slate-100/80 via-blue-100/50 to-purple-100/50 backdrop-blur-sm border border-white/40 rounded-2xl shadow-sm overflow-hidden relative"
+            className="bg-gradient-to-r from-slate-100/80 via-blue-100/50 to-purple-100/50 dark:from-slate-800 dark:via-slate-800 dark:to-slate-900 backdrop-blur-sm border border-white/40 dark:border-slate-700 rounded-2xl shadow-sm overflow-hidden relative"
           >
-            <div className="absolute inset-0 bg-gradient-to-r from-blue-200/15 via-purple-200/15 to-pink-200/15"></div>
-            <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-purple-300/8 via-transparent to-transparent"></div>
-            <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_bottom_right,_var(--tw-gradient-stops))] from-pink-300/8 via-transparent to-transparent"></div>
-
             <div className="p-6 relative z-10">
               <div className="flex items-center justify-between mb-6">
                 <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-xl border-2 border-slate-200 flex items-center justify-center">
-                    <FaChartSimple className="text-slate-600 text-lg" />
+                  <div className="w-10 h-10 rounded-xl border-2 border-slate-200 dark:border-slate-700 flex items-center justify-center">
+                    <FaChartSimple className="text-slate-600 dark:text-slate-300 text-lg" />
                   </div>
                   <div>
-                    <h3 className="text-xl font-bold text-slate-800">
+                    <h3 className="text-xl font-bold text-slate-800 dark:text-white">
                       Thống kê danh mục
                     </h3>
-                    <p className="text-sm text-slate-500">
+                    <p className="text-sm text-slate-500 dark:text-slate-400">
                       Tổng quan danh mục hiện tại
                     </p>
                   </div>
                 </div>
               </div>
 
-              {/* Stats Grid */}
               <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                <div className="bg-white rounded-xl p-4 border-2 border-slate-200 hover:border-[#00C4B4] transition-all duration-300 group">
+                <div className="bg-white dark:bg-slate-900 rounded-xl p-4 border-2 border-slate-200 dark:border-slate-700 hover:border-[#00C4B4] transition-all duration-300 group">
                   <div className="flex items-center justify-between mb-2">
                     <span className="text-xs font-bold text-[#00C4B4] uppercase tracking-wider">
                       Tổng danh mục
                     </span>
-                    <div className="w-6 h-6 rounded-lg border border-[#00C4B4]/30 flex items-center justify-center group-hover:border-[#00C4B4] transition-colors">
+                    <div className="w-6 h-6 rounded-lg border border-[#00C4B4]/30 flex items-center justify-center">
                       <FaLayerGroup className="text-[#00C4B4] text-sm" />
                     </div>
                   </div>
-                  <div className="text-2xl font-black text-slate-800 leading-none">
+                  <div className="text-2xl font-black text-slate-800 dark:text-white leading-none">
                     {statistics.total}
                   </div>
-                  <div className="text-xs text-slate-500 mt-1">
-                    Danh mục đã tạo
-                  </div>
+                  <div className="text-xs text-slate-500 mt-1">Danh mục hiện có</div>
                 </div>
 
-                <div className="bg-white rounded-xl p-4 border-2 border-slate-200 hover:border-green-500 transition-all duration-300 group">
+                <div className="bg-white dark:bg-slate-900 rounded-xl p-4 border-2 border-slate-200 dark:border-slate-700 hover:border-green-500 transition-all duration-300 group">
                   <div className="flex items-center justify-between mb-2">
                     <span className="text-xs font-bold text-green-600 uppercase tracking-wider">
                       Thu nhập
                     </span>
-                    <div className="w-6 h-6 rounded-lg border border-green-500/30 flex items-center justify-center group-hover:border-green-500 transition-colors">
+                    <div className="w-6 h-6 rounded-lg border border-green-500/30 flex items-center justify-center">
                       <FaArrowTrendUp className="text-green-600 text-sm" />
                     </div>
                   </div>
-                  <div className="text-2xl font-black text-slate-800 leading-none">
+                  <div className="text-2xl font-black text-slate-800 dark:text-white leading-none">
                     {statistics.income}
                   </div>
-                  <div className="text-xs text-slate-500 mt-1">
-                    Danh mục thu nhập
-                  </div>
+                  <div className="text-xs text-slate-500 mt-1">Danh mục thu nhập</div>
                 </div>
 
-                <div className="bg-white rounded-xl p-4 border-2 border-slate-200 hover:border-red-500 transition-all duration-300 group">
+                <div className="bg-white dark:bg-slate-900 rounded-xl p-4 border-2 border-slate-200 dark:border-slate-700 hover:border-red-500 transition-all duration-300 group">
                   <div className="flex items-center justify-between mb-2">
                     <span className="text-xs font-bold text-red-600 uppercase tracking-wider">
                       Chi tiêu
                     </span>
-                    <div className="w-6 h-6 rounded-lg border border-red-500/30 flex items-center justify-center group-hover:border-red-500 transition-colors">
+                    <div className="w-6 h-6 rounded-lg border border-red-500/30 flex items-center justify-center">
                       <FaArrowTrendDown className="text-red-600 text-sm" />
                     </div>
                   </div>
-                  <div className="text-2xl font-black text-slate-800 leading-none">
+                  <div className="text-2xl font-black text-slate-800 dark:text-white leading-none">
                     {statistics.expense}
                   </div>
-                  <div className="text-xs text-slate-500 mt-1">
-                    Danh mục chi tiêu
-                  </div>
+                  <div className="text-xs text-slate-500 mt-1">Danh mục chi tiêu</div>
                 </div>
 
-                <div className="bg-white rounded-xl p-4 border-2 border-slate-200 hover:border-purple-500 transition-all duration-300 group">
+                <div className="bg-white dark:bg-slate-900 rounded-xl p-4 border-2 border-slate-200 dark:border-slate-700 hover:border-purple-500 transition-all duration-300 group">
                   <div className="flex items-center justify-between mb-2">
                     <span className="text-xs font-bold text-purple-600 uppercase tracking-wider">
                       Tổng tiền
                     </span>
-                    <div className="w-6 h-6 rounded-lg border border-purple-500/30 flex items-center justify-center group-hover:border-purple-500 transition-colors">
+                    <div className="w-6 h-6 rounded-lg border border-purple-500/30 flex items-center justify-center">
                       <FaCoins className="text-purple-600 text-sm" />
                     </div>
                   </div>
-                  <div className="text-2xl font-black text-slate-800 leading-none">
+                  <div className="text-xl font-black text-slate-800 dark:text-white leading-none truncate">
                     {formatCurrency(statistics.totalAmount)}
                   </div>
                   <div className="text-xs text-slate-500 mt-1">
-                    Tổng giá trị giao dịch
+                    {statistics.totalTransactions} giao dịch
                   </div>
-                </div>
-              </div>
-
-              <div className="mt-6 pt-4 border-t border-slate-100 flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <div className="w-2 h-2 rounded-full bg-[#00C4B4] animate-pulse"></div>
-                  <span className="text-xs text-slate-500">
-                    Dữ liệu được cập nhật theo thời gian thực
-                  </span>
-                </div>
-                <div className="text-xs text-slate-400">
-                  Tổng {statistics.total} danh mục
                 </div>
               </div>
             </div>
@@ -695,241 +494,196 @@ const CategoriesPage = () => {
         )}
       </AnimatePresence>
 
-      {/* Filters and Search - GIAO DIỆN CODE 4 */}
-      <div className=" pt-0 m-0  p-6">
-        <div className="flex flex-col md:flex-row gap-4 items-center">
-          <h2 className="text-lg font-semibold text-slate-800">
-            Danh sách danh mục ({processedCategories.length})
-          </h2>
+      {/* Filters and Search */}
+      <div className="flex flex-col md:flex-row gap-4 items-stretch md:items-center justify-between">
+        <h2 className="text-lg font-semibold text-slate-800 dark:text-white">
+          Danh sách danh mục ({processedCategories.length})
+        </h2>
 
-          <div className="flex-1">
-            <div className="relative justify-self-end">
-              <FaMagnifyingGlass
-                className="absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-400"
-                size={16}
-              />
-              <input
-                type="text"
-                placeholder="Tìm kiếm danh mục..."
-                value={filters.search}
-                onChange={(e) =>
-                  setFilters((prev) => ({ ...prev, search: e.target.value }))
-                }
-                className="w-[250px] input-sm pl-10 pr-4  bg-slate-50 border-2 border-slate-200 rounded-xl focus:border-[#00C4B4] focus:bg-white focus:outline-none transition-all duration-200 text-slate-700 placeholder-slate-400"
-              />
-            </div>
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="relative">
+            <FaMagnifyingGlass
+              className="absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-400"
+              size={14}
+            />
+            <input
+              type="text"
+              placeholder="Tìm kiếm danh mục..."
+              value={filters.search}
+              onChange={(e) => setFilters((prev) => ({ ...prev, search: e.target.value }))}
+              className="w-full sm:w-[240px] h-10 pl-9 pr-4 bg-white dark:bg-slate-800 border-2 border-slate-200 dark:border-slate-700 rounded-xl focus:border-[#00C4B4] focus:outline-none transition-all duration-200 text-sm text-slate-700 dark:text-slate-200 placeholder-slate-400"
+            />
           </div>
 
-          {/* Sort Dropdown */}
-          <div className="relative min-w-[150px]">
-            <div className="dropdown dropdown-bottom dropdown-end w-full">
-              <div
-                tabIndex={0}
-                role="button"
-                className="w-full h-10 py-0 bg-slate-50 border-2 border-slate-200 rounded-xl px-4 focus:border-[#00C4B4] focus:bg-white transition-all duration-200 text-slate-700 cursor-pointer hover:border-slate-300 flex items-center justify-between text-sm"
-              >
-                <span>
-                  {filters.sortBy === "name" &&
-                    filters.sortOrder === "asc" &&
-                    "Tên A-Z"}
-                  {filters.sortBy === "name" &&
-                    filters.sortOrder === "desc" &&
-                    "Tên Z-A"}
-                  {filters.sortBy === "date" &&
-                    filters.sortOrder === "asc" &&
-                    "Lâu nhất"}
-                  {filters.sortBy === "date" &&
-                    filters.sortOrder === "desc" &&
-                    "Mới đây"}
-                </span>
-                <svg
-                  className="w-5 h-5 text-slate-400"
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M19 9l-7 7-7-7"
-                  />
-                </svg>
-              </div>
-              <ul
-                tabIndex={0}
-                className="dropdown-content z-[1] menu p-1 shadow-lg bg-white rounded-lg w-full border border-slate-200 mt-1"
-              >
-                <li>
-                  <button
-                    onClick={() =>
-                      setFilters((prev) => ({
-                        ...prev,
-                        sortBy: "name",
-                        sortOrder: "asc",
-                      }))
-                    }
-                    className={`px-3 py-2 rounded-md transition-all duration-200 text-left w-full ${
-                      filters.sortBy === "name" && filters.sortOrder === "asc"
-                        ? "bg-slate-100 text-slate-800 font-medium"
-                        : "text-slate-600 hover:bg-slate-50"
-                    }`}
-                  >
-                    Tên A-Z
-                  </button>
-                </li>
-                <li>
-                  <button
-                    onClick={() =>
-                      setFilters((prev) => ({
-                        ...prev,
-                        sortBy: "name",
-                        sortOrder: "desc",
-                      }))
-                    }
-                    className={`px-3 py-2 rounded-md transition-all duration-200 text-left w-full ${
-                      filters.sortBy === "name" && filters.sortOrder === "desc"
-                        ? "bg-slate-100 text-slate-800 font-medium"
-                        : "text-slate-600 hover:bg-slate-50"
-                    }`}
-                  >
-                    Tên Z-A
-                  </button>
-                </li>
-                <li>
-                  <button
-                    onClick={() =>
-                      setFilters((prev) => ({
-                        ...prev,
-                        sortBy: "date",
-                        sortOrder: "asc",
-                      }))
-                    }
-                    className={`px-3 py-2 rounded-md transition-all duration-200 text-left w-full ${
-                      filters.sortBy === "date" && filters.sortOrder === "asc"
-                        ? "bg-slate-100 text-slate-800 font-medium"
-                        : "text-slate-600 hover:bg-slate-50"
-                    }`}
-                  >
-                    Lâu nhất
-                  </button>
-                </li>
-                <li>
-                  <button
-                    onClick={() =>
-                      setFilters((prev) => ({
-                        ...prev,
-                        sortBy: "date",
-                        sortOrder: "desc",
-                      }))
-                    }
-                    className={`px-3 py-2 rounded-md transition-all duration-200 text-left w-full ${
-                      filters.sortBy === "date" && filters.sortOrder === "desc"
-                        ? "bg-slate-100 text-slate-800 font-medium"
-                        : "text-slate-600 hover:bg-slate-50"
-                    }`}
-                  >
-                    Mới đây
-                  </button>
-                </li>
-              </ul>
-            </div>
-          </div>
+          <select
+            value={`${filters.sortBy}-${filters.sortOrder}`}
+            onChange={(e) => {
+              const [sortBy, sortOrder] = e.target.value.split("-") as [
+                Filter["sortBy"],
+                Filter["sortOrder"]
+              ];
+              setFilters((prev) => ({ ...prev, sortBy, sortOrder }));
+            }}
+            className="h-10 bg-white dark:bg-slate-800 border-2 border-slate-200 dark:border-slate-700 rounded-xl px-3 text-sm text-slate-700 dark:text-slate-200 focus:border-[#00C4B4] focus:outline-none"
+          >
+            <option value="name-asc">Tên A-Z</option>
+            <option value="name-desc">Tên Z-A</option>
+            <option value="count-desc">Nhiều giao dịch nhất</option>
+            <option value="amount-desc">Tổng tiền lớn nhất</option>
+            <option value="date-desc">Mới nhất</option>
+            <option value="date-asc">Lâu nhất</option>
+          </select>
 
           <button
-            onClick={() => {
-              console.log(
-                "Filter button clicked - placeholder for future features"
-              );
-            }}
-            className="px-6 h-10 py-0 rounded-xl border-2 font-medium text-sm transition-all duration-200 flex items-center gap-2 min-w-[120px] justify-center bg-white border-slate-200 text-slate-600 hover:border-[#00C4B4] hover:text-[#00C4B4] hover:bg-slate-50"
+            type="button"
+            onClick={() => setShowFilters((prev) => !prev)}
+            className={`px-4 h-10 rounded-xl border-2 font-medium text-sm transition-all duration-200 flex items-center gap-2 ${
+              showFilters || filters.ownership !== "all"
+                ? "border-[#0EA5E9] bg-[#0EA5E9] text-white"
+                : "bg-white dark:bg-slate-800 border-[#0EA5E9]/40 text-[#0EA5E9] hover:border-[#0EA5E9] hover:bg-sky-50 dark:hover:bg-sky-950/40"
+            }`}
           >
-            <FaFilter size={14} />
+            <FaFilter size={13} />
             <span>Bộ lọc</span>
           </button>
         </div>
       </div>
 
-      {/* Categories Grid - GIAO DIỆN CODE 4 */}
-      <div className="bg-white rounded-xl shadow-sm border border-slate-200">
-        <div className="p-6 border-b border-slate-200">
-          <div className="flex flex-col ">
-            <div className="flex items-center justify-between">
-              {/* Type Filter Tabs */}
-              <div className="flex items-center gap-2">
+      {/* Advanced Filter Bar */}
+      <AnimatePresence>
+        {showFilters && (
+          <motion.div
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: "auto" }}
+            exit={{ opacity: 0, height: 0 }}
+            className="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 p-4 flex flex-wrap items-center justify-between gap-4 overflow-hidden"
+          >
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-sm font-semibold text-slate-600 dark:text-slate-300 mr-2">
+                Nguồn danh mục:
+              </span>
+              {[
+                { key: "all", label: "Tất cả" },
+                { key: "custom", label: "Của tôi (có thể sửa/xóa)" },
+                { key: "system", label: "Mặc định hệ thống" },
+              ].map((opt) => (
                 <button
+                  key={opt.key}
+                  type="button"
                   onClick={() =>
-                    setFilters((prev) => ({ ...prev, type: "all" }))
+                    setFilters((prev) => ({
+                      ...prev,
+                      ownership: opt.key as Filter["ownership"],
+                    }))
                   }
-                  className={`px-4 py-2 rounded-lg border-2 font-medium transition-all duration-200 ${
-                    filters.type === "all"
-                      ? "border-[#00C4B4] text-[#00C4B4] bg-[#00C4B4]/5"
-                      : "border-slate-200 text-slate-600 hover:border-[#00C4B4] hover:text-[#00C4B4] bg-white"
+                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition-all ${
+                    filters.ownership === opt.key
+                      ? "border-[#0EA5E9] bg-[#0EA5E9] text-white"
+                      : "border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:border-[#0EA5E9]"
                   }`}
                 >
-                  Tất cả ({statistics.total})
+                  {opt.label}
                 </button>
-                <button
-                  onClick={() =>
-                    setFilters((prev) => ({ ...prev, type: "income" }))
-                  }
-                  className={`px-4 py-2 rounded-lg border-2 font-medium transition-all duration-200 ${
-                    filters.type === "income"
-                      ? "border-green-500 text-green-600 bg-green-50"
-                      : "border-slate-200 text-slate-600 hover:border-green-500 hover:text-green-600 bg-white"
-                  }`}
-                >
-                  Thu nhập ({statistics.income})
-                </button>
-                <button
-                  onClick={() =>
-                    setFilters((prev) => ({ ...prev, type: "expense" }))
-                  }
-                  className={`px-4 py-2 rounded-lg border-2 font-medium transition-all duration-200 ${
-                    filters.type === "expense"
-                      ? "border-red-500 text-red-600 bg-red-50"
-                      : "border-slate-200 text-slate-600 hover:border-red-500 hover:text-red-600 bg-white"
-                  }`}
-                >
-                  Chi tiêu ({statistics.expense})
-                </button>
-              </div>
+              ))}
+            </div>
+            <button
+              type="button"
+              onClick={() =>
+                setFilters({
+                  search: "",
+                  type: "all",
+                  ownership: "all",
+                  sortBy: "name",
+                  sortOrder: "asc",
+                })
+              }
+              className="text-xs font-semibold text-rose-500 hover:underline"
+            >
+              Đặt lại bộ lọc
+            </button>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
-              {/* Select All Checkbox */}
-              {processedCategories.length > 0 && (
-                <div className="flex items-center gap-2">
-                  <div className="flex items-center justify-between">
-                    {processedCategories.length > 0 &&
-                      selectedCategories.length > 0 && (
-                        <div className="flex items-center gap-3">
-                          <button
-                            onClick={() => setSelectedCategories([])}
-                            className="btn btn-sm border-2 border-blue-500 text-blue-600 bg-transparent hover:border-blue-600 hover:text-blue-700"
-                          >
-                            Bỏ chọn
-                          </button>
-                          <button
-                            onClick={handleDeleteSelected}
-                            className="btn btn-sm border-2 border-red-500 text-red-600 bg-transparent hover:border-red-600 hover:text-red-700"
-                            disabled={deleteManyMutation.isPending}
-                          >
-                            Xóa ({selectedCategories.length} mục)
-                          </button>
-                        </div>
-                      )}
+      {/* Categories Grid */}
+      <div className="bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700">
+        <div className="p-6 border-b border-slate-200 dark:border-slate-700">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            {/* Type Filter Tabs */}
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setFilters((prev) => ({ ...prev, type: "all" }))}
+                className={`px-4 py-2 rounded-lg border-2 font-medium text-sm transition-all duration-200 ${
+                  filters.type === "all"
+                    ? "border-[#0EA5E9] text-[#0EA5E9] bg-[#0EA5E9]/10"
+                    : "border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:border-[#0EA5E9] bg-white dark:bg-slate-900"
+                }`}
+              >
+                Tất cả ({statistics.total})
+              </button>
+              <button
+                type="button"
+                onClick={() => setFilters((prev) => ({ ...prev, type: "income" }))}
+                className={`px-4 py-2 rounded-lg border-2 font-medium text-sm transition-all duration-200 ${
+                  filters.type === "income"
+                    ? "border-green-500 text-green-600 bg-green-50 dark:bg-green-950/30"
+                    : "border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:border-green-500 bg-white dark:bg-slate-900"
+                }`}
+              >
+                Thu nhập ({statistics.income})
+              </button>
+              <button
+                type="button"
+                onClick={() => setFilters((prev) => ({ ...prev, type: "expense" }))}
+                className={`px-4 py-2 rounded-lg border-2 font-medium text-sm transition-all duration-200 ${
+                  filters.type === "expense"
+                    ? "border-red-500 text-red-600 bg-red-50 dark:bg-red-950/30"
+                    : "border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:border-red-500 bg-white dark:bg-slate-900"
+                }`}
+              >
+                Chi tiêu ({statistics.expense})
+              </button>
+            </div>
+
+            {/* Select All Checkbox */}
+            {deletableVisibleIds.length > 0 && (
+              <div className="flex items-center gap-3 flex-wrap">
+                {selectedCategories.length > 0 && (
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setSelectedCategories([])}
+                      className="btn btn-sm border-2 border-blue-500 text-blue-600 bg-transparent hover:bg-blue-50"
+                    >
+                      Bỏ chọn
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleDeleteSelected}
+                      className="btn btn-sm border-2 border-red-500 text-red-600 bg-transparent hover:bg-red-50"
+                      disabled={deleteManyMutation.isPending}
+                    >
+                      Xóa ({selectedCategories.length} mục)
+                    </button>
                   </div>
+                )}
+                <label className="flex items-center gap-2 cursor-pointer">
                   <input
                     type="checkbox"
                     checked={
-                      selectedCategories.length === processedCategories.length
+                      deletableVisibleIds.length > 0 &&
+                      selectedCategories.length === deletableVisibleIds.length
                     }
                     onChange={handleSelectAll}
                     className="checkbox checkbox-sm checkbox-primary"
                   />
-                  <span className="text-sm text-slate-600">Chọn tất cả</span>
-                </div>
-              )}
-            </div>
+                  <span className="text-sm text-slate-600 dark:text-slate-300">
+                    Chọn danh mục của tôi
+                  </span>
+                </label>
+              </div>
+            )}
           </div>
         </div>
 
@@ -943,7 +697,11 @@ const CategoriesPage = () => {
             <div className="text-center py-12">
               <div className="text-slate-400 mb-4">Không có danh mục nào</div>
               <button
-                onClick={() => setShowAddModal(true)}
+                type="button"
+                onClick={() => {
+                  resetModalForm();
+                  setShowAddModal(true);
+                }}
                 className="btn btn-primary gap-2"
               >
                 <FaPlus size={14} />
@@ -951,127 +709,130 @@ const CategoriesPage = () => {
               </button>
             </div>
           ) : (
-            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
               {processedCategories.map((category, index) => {
-                const IconComponent = getIconComponent(category.icon || "");
                 const isSelected = selectedCategories.includes(category.id);
 
                 return (
                   <motion.div
                     key={category.id}
                     layout
-                    initial={{ opacity: 0, scale: 0.9, y: 20 }}
+                    initial={{ opacity: 0, scale: 0.95, y: 15 }}
                     animate={{ opacity: 1, scale: 1, y: 0 }}
-                    transition={{
-                      delay: index * 0.05,
-                      duration: 0.3,
-                      ease: "easeOut",
-                    }}
-                    whileHover={{
-                      scale: 1.02,
-                      transition: { duration: 0.2 },
-                    }}
-                    whileTap={{ scale: 0.98 }}
-                    className={`relative bg-white rounded-xl p-4 border-2 transition-all duration-300 hover:shadow-lg cursor-pointer ${
+                    transition={{ delay: Math.min(index * 0.03, 0.3), duration: 0.25 }}
+                    whileHover={{ scale: 1.02, transition: { duration: 0.15 } }}
+                    className={`relative bg-white dark:bg-slate-900 rounded-xl p-4 border-2 transition-all duration-300 hover:shadow-lg ${
                       isSelected
                         ? "border-[#00C4B4] bg-[#00C4B4]/5 shadow-lg shadow-[#00C4B4]/20"
-                        : "border-slate-200 hover:border-slate-300"
+                        : "border-slate-200 dark:border-slate-700 hover:border-slate-300 dark:hover:border-slate-600"
                     }`}
                   >
-                    {/* Selection Checkbox */}
-                    <div className="absolute top-2 left-2">
-                      <input
-                        type="checkbox"
-                        checked={isSelected}
-                        onChange={() => handleToggleCategory(category.id)}
-                        className="checkbox checkbox-sm checkbox-primary"
-                      />
-                    </div>
+                    {/* Selection Checkbox (chỉ hiện cho danh mục tự tạo) */}
+                    {!category.systemDefault ? (
+                      <div className="absolute top-2.5 left-2.5">
+                        <input
+                          type="checkbox"
+                          checked={isSelected}
+                          onChange={() => handleToggleCategory(category)}
+                          className="checkbox checkbox-sm checkbox-primary"
+                        />
+                      </div>
+                    ) : (
+                      <div
+                        className="absolute top-2.5 left-2.5 text-slate-300 dark:text-slate-600"
+                        title="Danh mục mặc định hệ thống"
+                      >
+                        <FaLock size={12} />
+                      </div>
+                    )}
 
                     {/* Actions Menu */}
-                    <div className="absolute top-2 right-2">
-                      <div className="dropdown dropdown-end">
-                        <div
-                          tabIndex={0}
-                          role="button"
-                          className="btn btn-ghost btn-sm btn-circle hover:bg-slate-100"
-                        >
-                          <FaEllipsisVertical size={14} />
+                    {!category.systemDefault && (
+                      <div className="absolute top-2 right-2">
+                        <div className="dropdown dropdown-end">
+                          <div
+                            tabIndex={0}
+                            role="button"
+                            className="btn btn-ghost btn-xs btn-circle hover:bg-slate-100 dark:hover:bg-slate-800"
+                          >
+                            <FaEllipsisVertical size={14} />
+                          </div>
+                          <ul
+                            tabIndex={0}
+                            className="dropdown-content z-30 menu p-2 shadow-xl bg-white dark:bg-slate-800 rounded-xl w-36 border border-slate-200 dark:border-slate-700"
+                          >
+                            <li>
+                              <button
+                                type="button"
+                                onClick={() => handleEdit(category)}
+                                className="gap-2 hover:bg-blue-50 dark:hover:bg-blue-950/50 hover:text-blue-600"
+                              >
+                                <FaPen size={12} />
+                                Sửa
+                              </button>
+                            </li>
+                            <li>
+                              <button
+                                type="button"
+                                onClick={() => handleDelete(category)}
+                                className="gap-2 text-red-600 hover:bg-red-50 dark:hover:bg-red-950/50"
+                              >
+                                <FaTrashCan size={12} />
+                                Xóa
+                              </button>
+                            </li>
+                          </ul>
                         </div>
-                        <ul
-                          tabIndex={0}
-                          className="dropdown-content z-[1] menu p-2 shadow-lg bg-white rounded-xl w-40 border border-slate-200"
-                        >
-                          <li>
-                            <button
-                              onClick={() => handleEdit(category)}
-                              className="gap-2 hover:bg-blue-50 hover:text-blue-600"
-                            >
-                              <FaPen size={12} />
-                              Sửa
-                            </button>
-                          </li>
-                          <li>
-                            <button
-                              onClick={() => handleDelete(category)}
-                              className="gap-2 text-red-600 hover:bg-red-50"
-                            >
-                              <FaTrashCan size={12} />
-                              Xóa
-                            </button>
-                          </li>
-                        </ul>
                       </div>
-                    </div>
+                    )}
 
                     {/* Category Content */}
                     <div className="mt-6 flex items-center gap-3">
                       <div
-                        className={`flex items-center justify-center w-12 h-12 rounded-xl border-2 transition-all duration-300 ${
+                        className={`flex items-center justify-center w-12 h-12 rounded-xl border-2 flex-shrink-0 transition-all duration-300 ${
                           category.type === "income"
-                            ? "bg-green-50 border-green-200 text-green-600"
-                            : "bg-red-50 border-red-200 text-red-600"
+                            ? "bg-green-50 dark:bg-green-950/40 border-green-200 dark:border-green-800 text-green-600 dark:text-green-400"
+                            : "bg-red-50 dark:bg-red-950/40 border-red-200 dark:border-red-800 text-red-600 dark:text-red-400"
                         }`}
                       >
-                        <IconComponent className="w-5 h-5" />
+                        <CategoryIcon icon={category.icon} className="w-5 h-5" />
                       </div>
 
-                      <div className="flex-1">
-                        <div className="mb-1">
+                      <div className="flex-1 min-w-0">
+                        <div className="mb-1 flex items-center gap-1.5 flex-wrap">
                           <span
-                            className={`inline-block px-2 py-1 rounded-full text-xs font-medium ${
+                            className={`inline-block px-2 py-0.5 rounded-full text-[11px] font-medium ${
                               category.type === "income"
-                                ? "bg-green-100 text-green-700"
-                                : "bg-red-100 text-red-700"
+                                ? "bg-green-100 dark:bg-green-900/50 text-green-700 dark:text-green-300"
+                                : "bg-red-100 dark:bg-red-900/50 text-red-700 dark:text-red-300"
                             }`}
                           >
-                            {category.type === "income"
-                              ? "Thu nhập"
-                              : "Chi tiêu"}
+                            {category.type === "income" ? "Thu nhập" : "Chi tiêu"}
                           </span>
+                          {category.systemDefault && (
+                            <span className="badge badge-xs badge-info text-[9px] text-white">
+                              Hệ thống
+                            </span>
+                          )}
                         </div>
 
-                        <h3 className="font-semibold text-slate-800 text-sm leading-tight">
+                        <h3 className="font-semibold text-slate-800 dark:text-slate-100 text-sm leading-tight truncate">
                           {category.name}
                         </h3>
-                        {category.systemDefault && (
-                          <span className="badge badge-xs badge-info text-[9px] text-white">Hệ thống</span>
-                        )}
+
                         {category.parentId && (
-                          <div className="text-[10px] text-slate-400 mt-0.5">
-                            Thuộc: {categories?.find((c: any) => c.id === category.parentId)?.name || '...'}
+                          <div className="text-[11px] text-slate-400 mt-0.5 truncate">
+                            Thuộc:{" "}
+                            {categories.find((c) => c.id === category.parentId)?.name || "..."}
                           </div>
                         )}
 
-                        {(category.transactionCount ||
-                          category.totalAmount) && (
-                          <div className="mt-1 text-xs text-slate-500">
-                            {category.transactionCount && (
-                              <span>{category.transactionCount} giao dịch</span>
-                            )}
-                            {category.totalAmount && (
-                              <span className="ml-2">
-                                {formatCurrency(category.totalAmount)}
+                        {((category.transactionCount || 0) > 0 || (category.totalAmount || 0) > 0) && (
+                          <div className="mt-1.5 text-xs text-slate-500 dark:text-slate-400 truncate">
+                            <span>{category.transactionCount || 0} GD</span>
+                            {(category.totalAmount || 0) > 0 && (
+                              <span className="ml-1.5 font-semibold text-slate-700 dark:text-slate-200">
+                                • {formatCurrency(category.totalAmount || 0)}
                               </span>
                             )}
                           </div>
@@ -1086,17 +847,15 @@ const CategoriesPage = () => {
         </div>
       </div>
 
-      {/* Add Category Modal - GIAO DIỆN CODE 4 */}
+      {/* Add Category Modal */}
       {showAddModal && (
-        <div className="modal modal-open">
-          <div className="modal-box max-w-md">
-            <h3 className="font-bold text-lg mb-4 text-center">
-              Thêm danh mục mới
-            </h3>
+        <div className="modal modal-open z-50">
+          <div className="modal-box max-w-lg bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100">
+            <h3 className="font-bold text-lg mb-4 text-center">Thêm danh mục mới</h3>
 
-            <div className="space-y-6">
+            <div className="space-y-5">
               <div>
-                <label className="block text-sm font-semibold text-slate-700 mb-2">
+                <label className="block text-sm font-semibold text-slate-700 dark:text-slate-200 mb-2">
                   Tên danh mục
                 </label>
                 <input
@@ -1104,31 +863,39 @@ const CategoriesPage = () => {
                   placeholder="Nhập tên danh mục..."
                   value={categoryName}
                   onChange={(e) => setCategoryName(e.target.value)}
-                  className="w-full px-4 py-3 bg-slate-50 border-2 border-slate-200 rounded-xl focus:border-[#00C4B4] focus:bg-white focus:outline-none transition-all duration-200 text-slate-700 placeholder-slate-400"
+                  className="w-full px-4 py-3 bg-slate-50 dark:bg-slate-900 border-2 border-slate-200 dark:border-slate-700 rounded-xl focus:border-[#00C4B4] focus:outline-none transition-all duration-200 text-slate-700 dark:text-slate-100 placeholder-slate-400"
                 />
               </div>
 
               <div>
-                <label className="block text-sm font-semibold text-slate-700 mb-3">
+                <label className="block text-sm font-semibold text-slate-700 dark:text-slate-200 mb-2">
                   Loại danh mục
                 </label>
                 <div className="grid grid-cols-2 gap-3">
                   <button
-                    onClick={() => setCategoryType("expense")}
+                    type="button"
+                    onClick={() => {
+                      setCategoryType("expense");
+                      setParentId(null);
+                    }}
                     className={`px-4 py-3 rounded-xl border-2 font-medium transition-all duration-200 flex items-center justify-center gap-2 ${
                       categoryType === "expense"
-                        ? "border-red-500 text-red-600 bg-red-50 shadow-lg shadow-red-500/20"
-                        : "border-slate-200 text-slate-600 bg-white hover:border-red-300 hover:text-red-500 hover:bg-red-50"
+                        ? "border-red-500 text-red-600 bg-red-50 dark:bg-red-950/40 shadow-md"
+                        : "border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 bg-white dark:bg-slate-900"
                     }`}
                   >
                     Chi tiêu
                   </button>
                   <button
-                    onClick={() => setCategoryType("income")}
+                    type="button"
+                    onClick={() => {
+                      setCategoryType("income");
+                      setParentId(null);
+                    }}
                     className={`px-4 py-3 rounded-xl border-2 font-medium transition-all duration-200 flex items-center justify-center gap-2 ${
                       categoryType === "income"
-                        ? "border-green-500 text-green-600 bg-green-50 shadow-lg shadow-green-500/20"
-                        : "border-slate-200 text-slate-600 bg-white hover:border-green-300 hover:text-green-500 hover:bg-green-50"
+                        ? "border-green-500 text-green-600 bg-green-50 dark:bg-green-950/40 shadow-md"
+                        : "border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 bg-white dark:bg-slate-900"
                     }`}
                   >
                     Thu nhập
@@ -1136,41 +903,40 @@ const CategoriesPage = () => {
                 </div>
               </div>
 
+              {/* Danh mục cha hiển thị đúng giao diện từng danh mục + cho phép xóa */}
               <div>
-                <label className="block text-sm font-semibold text-slate-700 mb-2">
+                <label className="block text-sm font-semibold text-slate-700 dark:text-slate-200 mb-2">
                   Danh mục cha (không bắt buộc)
                 </label>
-                <select
-                  value={parentId || ""}
-                  onChange={(e) => setParentId(e.target.value ? Number(e.target.value) : null)}
-                  className="w-full px-4 py-3 bg-slate-50 border-2 border-slate-200 rounded-xl focus:border-[#00C4B4] focus:bg-white focus:outline-none transition-all duration-200 text-slate-700"
-                >
-                  <option value="">Không có (Danh mục gốc)</option>
-                  {(categories || [])
-                    .filter((c: any) => !c.parentId && c.type === categoryType) // Chỉ cho chọn cha là danh mục gốc và cùng loại
-                    .map((c: any) => (
-                      <option key={c.id} value={c.id}>
-                        {c.name} {c.systemDefault ? '(Hệ thống)' : ''}
-                      </option>
-                    ))}
-                </select>
+                <CategorySelector
+                  categories={categories}
+                  selectedId={parentId}
+                  onSelect={(id) => setParentId(id)}
+                  type={categoryType}
+                  onlyParents
+                  allowNone
+                  noneLabel="Không có (Danh mục gốc)"
+                  allowCreate={false}
+                  allowDelete
+                />
               </div>
 
               <div>
-                <label className="block text-sm font-semibold text-slate-700 mb-3">
+                <label className="block text-sm font-semibold text-slate-700 dark:text-slate-200 mb-2">
                   Chọn biểu tượng
                 </label>
-                <div className="grid grid-cols-6 gap-2 max-h-48 overflow-y-auto p-3 bg-slate-50 rounded-xl border-2 border-slate-200">
-                  {availableIcons.map((icon) => {
+                <div className="grid grid-cols-6 gap-2 max-h-48 overflow-y-auto p-3 bg-slate-50 dark:bg-slate-900 rounded-xl border-2 border-slate-200 dark:border-slate-700">
+                  {AVAILABLE_CATEGORY_ICONS.map((icon) => {
                     const IconComponent = icon.component;
                     return (
                       <button
+                        type="button"
                         key={icon.name}
                         onClick={() => setSelectedIcon(icon.name)}
-                        className={`w-12 h-12 rounded-xl border-2 flex items-center justify-center transition-all duration-200 hover:scale-105 ${
+                        className={`w-11 h-11 rounded-xl border-2 flex items-center justify-center transition-all duration-200 hover:scale-105 ${
                           selectedIcon === icon.name
-                            ? "border-[#00C4B4] bg-[#00C4B4] text-white shadow-lg shadow-[#00C4B4]/25"
-                            : "border-slate-200 bg-white text-slate-600 hover:border-[#00C4B4] hover:text-[#00C4B4]"
+                            ? "border-[#0EA5E9] bg-[#0EA5E9] text-white shadow-lg shadow-[#0EA5E9]/25"
+                            : "border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:border-[#0EA5E9]"
                         }`}
                         title={icon.label}
                       >
@@ -1182,26 +948,25 @@ const CategoriesPage = () => {
               </div>
             </div>
 
-            <div className="flex justify-end gap-3 pt-6 border-t border-slate-200">
+            <div className="flex justify-end gap-3 pt-6 mt-4 border-t border-slate-200 dark:border-slate-700">
               <button
+                type="button"
                 onClick={() => {
                   setShowAddModal(false);
-                  setCategoryName("");
-                  setSelectedIcon("FaUtensils");
-                  setCategoryType("expense");
-                  setParentId(null);
+                  resetModalForm();
                 }}
-                className="px-6 py-3 rounded-xl border-2 border-slate-200 text-slate-600 font-medium hover:border-slate-300 hover:bg-slate-50 transition-all duration-200"
+                className="px-6 py-2.5 rounded-xl border-2 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 font-medium hover:bg-slate-50 dark:hover:bg-slate-700 transition-all"
               >
                 Hủy
               </button>
               <button
+                type="button"
                 onClick={handleSubmit}
                 disabled={createMutation.isPending}
-                className="px-6 py-3 rounded-xl bg-[#00C4B4] text-white font-medium hover:bg-[#00B4A6] disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200 flex items-center gap-2 shadow-lg shadow-[#00C4B4]/25"
+                className="px-6 py-2.5 rounded-xl bg-[#0EA5E9] text-white font-medium hover:bg-[#0284C7] disabled:opacity-50 transition-all flex items-center gap-2 shadow-lg shadow-[#0EA5E9]/25"
               >
                 {createMutation.isPending ? (
-                  <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                  <span className="loading loading-spinner loading-xs"></span>
                 ) : (
                   <FaCheck size={14} />
                 )}
@@ -1212,15 +977,15 @@ const CategoriesPage = () => {
         </div>
       )}
 
-      {/* Edit Category Modal - GIAO DIỆN CODE 4 */}
+      {/* Edit Category Modal */}
       {showEditModal && editingCategory && (
-        <div className="modal modal-open">
-          <div className="modal-box max-w-md">
+        <div className="modal modal-open z-50">
+          <div className="modal-box max-w-lg bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100">
             <h3 className="font-bold text-lg mb-4 text-center">Sửa danh mục</h3>
 
-            <div className="space-y-6">
+            <div className="space-y-5">
               <div>
-                <label className="block text-sm font-semibold text-slate-700 mb-2">
+                <label className="block text-sm font-semibold text-slate-700 dark:text-slate-200 mb-2">
                   Tên danh mục
                 </label>
                 <input
@@ -1228,88 +993,71 @@ const CategoriesPage = () => {
                   placeholder="Nhập tên danh mục..."
                   value={categoryName}
                   onChange={(e) => setCategoryName(e.target.value)}
-                  className="w-full px-4 py-3 bg-slate-50 border-2 border-slate-200 rounded-xl focus:border-[#00C4B4] focus:bg-white focus:outline-none transition-all duration-200 text-slate-700 placeholder-slate-400"
+                  className="w-full px-4 py-3 bg-slate-50 dark:bg-slate-900 border-2 border-slate-200 dark:border-slate-700 rounded-xl focus:border-[#00C4B4] focus:outline-none transition-all text-slate-700 dark:text-slate-100"
                 />
               </div>
 
               <div>
-                <label className="block text-sm font-semibold text-slate-700 mb-3">
+                <label className="block text-sm font-semibold text-slate-700 dark:text-slate-200 mb-2">
                   Loại danh mục
                 </label>
                 <div className="grid grid-cols-2 gap-3">
                   <div
                     className={`px-4 py-3 rounded-xl border-2 font-medium flex items-center justify-center gap-2 ${
                       editingCategory.type === "expense"
-                        ? "border-red-500 text-red-600 bg-red-50"
-                        : "border-slate-200 text-slate-400 bg-slate-50"
+                        ? "border-red-500 text-red-600 bg-red-50 dark:bg-red-950/40"
+                        : "border-slate-200 dark:border-slate-700 text-slate-400 bg-slate-50 dark:bg-slate-900"
                     }`}
                   >
-                    <div
-                      className={`w-2 h-2 rounded-full ${
-                        editingCategory.type === "expense"
-                          ? "bg-red-500"
-                          : "bg-slate-300"
-                      }`}
-                    ></div>
                     Chi tiêu
                   </div>
                   <div
                     className={`px-4 py-3 rounded-xl border-2 font-medium flex items-center justify-center gap-2 ${
                       editingCategory.type === "income"
-                        ? "border-green-500 text-green-600 bg-green-50"
-                        : "border-slate-200 text-slate-400 bg-slate-50"
+                        ? "border-green-500 text-green-600 bg-green-50 dark:bg-green-950/40"
+                        : "border-slate-200 dark:border-slate-700 text-slate-400 bg-slate-50 dark:bg-slate-900"
                     }`}
                   >
-                    <div
-                      className={`w-2 h-2 rounded-full ${
-                        editingCategory.type === "income"
-                          ? "bg-green-500"
-                          : "bg-slate-300"
-                      }`}
-                    ></div>
                     Thu nhập
                   </div>
                 </div>
-                <p className="text-xs text-slate-500 mt-2">
-                  Không thể thay đổi loại danh mục
-                </p>
+                <p className="text-xs text-slate-400 mt-1.5">Không thể thay đổi loại danh mục</p>
               </div>
 
               <div>
-                <label className="block text-sm font-semibold text-slate-700 mb-2">
+                <label className="block text-sm font-semibold text-slate-700 dark:text-slate-200 mb-2">
                   Danh mục cha (không bắt buộc)
                 </label>
-                <select
-                  value={parentId || ""}
-                  onChange={(e) => setParentId(e.target.value ? Number(e.target.value) : null)}
-                  className="w-full px-4 py-3 bg-slate-50 border-2 border-slate-200 rounded-xl focus:border-[#00C4B4] focus:bg-white focus:outline-none transition-all duration-200 text-slate-700"
-                >
-                  <option value="">Không có (Danh mục gốc)</option>
-                  {(categories || [])
-                    .filter((c: any) => !c.parentId && c.type === editingCategory.type && c.id !== editingCategory.id)
-                    .map((c: any) => (
-                      <option key={c.id} value={c.id}>
-                        {c.name} {c.systemDefault ? '(Hệ thống)' : ''}
-                      </option>
-                    ))}
-                </select>
+                <CategorySelector
+                  categories={categories}
+                  selectedId={parentId}
+                  onSelect={(id) => setParentId(id)}
+                  type={editingCategory.type}
+                  excludeIds={[editingCategory.id]}
+                  onlyParents
+                  allowNone
+                  noneLabel="Không có (Danh mục gốc)"
+                  allowCreate={false}
+                  allowDelete
+                />
               </div>
 
               <div>
-                <label className="block text-sm font-semibold text-slate-700 mb-3">
+                <label className="block text-sm font-semibold text-slate-700 dark:text-slate-200 mb-2">
                   Chọn biểu tượng
                 </label>
-                <div className="grid grid-cols-6 gap-2 max-h-48 overflow-y-auto p-3 bg-slate-50 rounded-xl border-2 border-slate-200">
-                  {availableIcons.map((icon) => {
+                <div className="grid grid-cols-6 gap-2 max-h-48 overflow-y-auto p-3 bg-slate-50 dark:bg-slate-900 rounded-xl border-2 border-slate-200 dark:border-slate-700">
+                  {AVAILABLE_CATEGORY_ICONS.map((icon) => {
                     const IconComponent = icon.component;
                     return (
                       <button
+                        type="button"
                         key={icon.name}
                         onClick={() => setSelectedIcon(icon.name)}
-                        className={`w-12 h-12 rounded-xl border-2 flex items-center justify-center transition-all duration-200 hover:scale-105 ${
+                        className={`w-11 h-11 rounded-xl border-2 flex items-center justify-center transition-all duration-200 hover:scale-105 ${
                           selectedIcon === icon.name
-                            ? "border-[#00C4B4] bg-[#00C4B4] text-white shadow-lg shadow-[#00C4B4]/25"
-                            : "border-slate-200 bg-white text-slate-600 hover:border-[#00C4B4] hover:text-[#00C4B4]"
+                            ? "border-[#0EA5E9] bg-[#0EA5E9] text-white shadow-lg shadow-[#0EA5E9]/25"
+                            : "border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:border-[#0EA5E9]"
                         }`}
                         title={icon.label}
                       >
@@ -1321,26 +1069,26 @@ const CategoriesPage = () => {
               </div>
             </div>
 
-            <div className="flex justify-end gap-3 pt-6 border-t border-slate-200">
+            <div className="flex justify-end gap-3 pt-6 mt-4 border-t border-slate-200 dark:border-slate-700">
               <button
+                type="button"
                 onClick={() => {
                   setShowEditModal(false);
                   setEditingCategory(null);
-                  setCategoryName("");
-                  setSelectedIcon("FaUtensils");
-                  setParentId(null);
+                  resetModalForm();
                 }}
-                className="px-6 py-3 rounded-xl border-2 border-slate-200 text-slate-600 font-medium hover:border-slate-300 hover:bg-slate-50 transition-all duration-200"
+                className="px-6 py-2.5 rounded-xl border-2 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 font-medium hover:bg-slate-50 dark:hover:bg-slate-700 transition-all"
               >
                 Hủy
               </button>
               <button
+                type="button"
                 onClick={handleUpdate}
                 disabled={updateMutation.isPending}
-                className="px-6 py-3 rounded-xl bg-[#00C4B4] text-white font-medium hover:bg-[#00B4A6] disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200 flex items-center gap-2 shadow-lg shadow-[#00C4B4]/25"
+                className="px-6 py-2.5 rounded-xl bg-[#0EA5E9] text-white font-medium hover:bg-[#0284C7] disabled:opacity-50 transition-all flex items-center gap-2 shadow-lg shadow-[#0EA5E9]/25"
               >
                 {updateMutation.isPending ? (
-                  <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                  <span className="loading loading-spinner loading-xs"></span>
                 ) : (
                   <FaCheck size={14} />
                 )}
@@ -1351,51 +1099,48 @@ const CategoriesPage = () => {
         </div>
       )}
 
-      {/* Delete Confirmation Modal - GIAO DIỆN CODE 4 */}
+      {/* Delete Confirmation Modal */}
       {showDeleteModal && editingCategory && (
-        <div className="modal modal-open">
-          <div className="modal-box max-w-md border-0 shadow-2xl">
+        <div className="modal modal-open z-50">
+          <div className="modal-box max-w-md border-0 shadow-2xl bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100">
             <div className="text-center">
-              <div className="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4">
+              <div className="w-16 h-16 bg-red-100 dark:bg-red-950/60 rounded-full flex items-center justify-center mx-auto mb-4">
                 <FaTrashCan className="text-red-600" size={24} />
               </div>
-              <h3 className="text-xl font-bold text-slate-800 mb-2">
-                Xác nhận xóa
-              </h3>
+              <h3 className="text-xl font-bold mb-2">Xác nhận xóa</h3>
             </div>
 
             <div className="text-center py-4">
-              <p className="text-slate-600 mb-2">
+              <p className="text-slate-600 dark:text-slate-300 mb-2">
                 Bạn có chắc chắn muốn xóa danh mục
               </p>
-              <p className="text-lg font-semibold text-slate-800 mb-3">
-                "{editingCategory.name}"?
-              </p>
-              <div className="bg-red-50 border border-red-200 rounded-xl p-3">
-                <p className="text-sm text-red-600">
-                  ⚠️ Hành động này không thể hoàn tác và sẽ ảnh hưởng đến các
-                  giao dịch liên quan.
+              <p className="text-lg font-semibold mb-3">"{editingCategory.name}"?</p>
+              <div className="bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900 rounded-xl p-3">
+                <p className="text-sm text-red-600 dark:text-red-400">
+                  ⚠️ Hành động này không thể hoàn tác và sẽ ảnh hưởng đến các giao dịch liên quan.
                 </p>
               </div>
             </div>
 
-            <div className="flex justify-center gap-3 pt-6">
+            <div className="flex justify-center gap-3 pt-4">
               <button
+                type="button"
                 onClick={() => {
                   setShowDeleteModal(false);
                   setEditingCategory(null);
                 }}
-                className="px-6 py-3 rounded-xl border-2 border-slate-200 text-slate-600 font-medium hover:border-slate-300 hover:bg-slate-50 transition-all duration-200"
+                className="px-6 py-2.5 rounded-xl border-2 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 font-medium"
               >
                 Hủy
               </button>
               <button
+                type="button"
                 onClick={handleConfirmDelete}
                 disabled={deleteMutation.isPending}
-                className="px-6 py-3 rounded-xl bg-red-500 text-white font-medium hover:bg-red-600 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200 flex items-center gap-2 shadow-lg shadow-red-500/25"
+                className="px-6 py-2.5 rounded-xl bg-red-500 text-white font-medium hover:bg-red-600 disabled:opacity-50 flex items-center gap-2 shadow-lg shadow-red-500/25"
               >
                 {deleteMutation.isPending ? (
-                  <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                  <span className="loading loading-spinner loading-xs"></span>
                 ) : (
                   <FaTrashCan size={14} />
                 )}

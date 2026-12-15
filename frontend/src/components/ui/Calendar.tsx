@@ -109,9 +109,9 @@ const Calendar: React.FC<CalendarProps> = ({
         onClick={() => handleDateClick(day)}
         className={`w-8 h-8 rounded-full text-xs font-semibold transition-all duration-200 ${
           isSelectedDay
-            ? "bg-[#00C4B4] text-white shadow-md scale-105"
+            ? "bg-[#0EA5E9] text-white shadow-md scale-105"
             : isCurrentDay && !isSelectedDay
-            ? "bg-[#00C4B4] text-white"
+            ? "bg-[#0EA5E9] text-white"
             : "text-gray-700 hover:bg-gray-100 hover:scale-105"
         }`}
       >
@@ -126,7 +126,7 @@ const Calendar: React.FC<CalendarProps> = ({
       <div className="flex items-center justify-between mb-4">
         <button
           onClick={() => navigateMonth("prev")}
-          className="w-8 h-8 rounded-full text-gray-600 hover:text-[#00C4B4] hover:bg-gray-100 flex items-center justify-center transition-colors"
+          className="w-8 h-8 rounded-full text-gray-600 hover:text-[#0EA5E9] hover:bg-gray-100 flex items-center justify-center transition-colors"
         >
           <FaChevronLeft size={12} />
         </button>
@@ -137,7 +137,7 @@ const Calendar: React.FC<CalendarProps> = ({
 
         <button
           onClick={() => navigateMonth("next")}
-          className="w-8 h-8 rounded-full text-gray-600 hover:text-[#00C4B4] hover:bg-gray-100 flex items-center justify-center transition-colors"
+          className="w-8 h-8 rounded-full text-gray-600 hover:text-[#0EA5E9] hover:bg-gray-100 flex items-center justify-center transition-colors"
         >
           <FaChevronRight size={12} />
         </button>
@@ -169,7 +169,7 @@ const Calendar: React.FC<CalendarProps> = ({
 
         <button
           onClick={handleToday}
-          className="bg-[#00C4B4] text-white px-4 py-1.5 rounded-full font-semibold hover:bg-[#00a89a] transition-colors shadow-md text-sm"
+          className="bg-[#0EA5E9] text-white px-4 py-1.5 rounded-full font-semibold hover:bg-[#0284C7] transition-colors shadow-md text-sm"
         >
           Today
         </button>

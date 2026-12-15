@@ -3,6 +3,7 @@ package com.quanlycanhan.service;
 import com.quanlycanhan.entity.User;
 import com.quanlycanhan.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Service;
@@ -23,6 +24,9 @@ public class LoginAttemptService {
 
     private final RedisTemplate<String, Object> redisTemplate;
     private final UserRepository userRepository;
+
+    @Autowired(required = false)
+    private SystemInfoService systemInfoService;
 
     @Value("${security.login.max-attempts:5}")
     private int maxAttempts; // Số lần sai mật khẩu tối đa
@@ -52,9 +56,13 @@ public class LoginAttemptService {
         // Lưu số lần đăng nhập sai vào Redis (TTL 1 giờ)
         redisTemplate.opsForValue().set(key, attempts, 1, TimeUnit.HOURS);
 
+        int effectiveMaxAttempts = systemInfoService != null
+                ? systemInfoService.getMaxLoginAttempts(maxAttempts)
+                : maxAttempts;
+
         // Nếu vượt quá maxAttempts, khóa tài khoản
-        if (attempts >= maxAttempts) {
-            lockAccount(email, attempts);
+        if (attempts >= effectiveMaxAttempts) {
+            lockAccount(email, attempts, effectiveMaxAttempts);
         } else {
             // Cập nhật số lần đăng nhập sai vào database
             User user = userRepository.findByEmail(email).orElse(null);
@@ -73,15 +81,19 @@ public class LoginAttemptService {
      * - Lần 4: 16 phút
      * - ...
      */
-    private void lockAccount(String email, int attempts) {
+    private void lockAccount(String email, int attempts, int effectiveMaxAttempts) {
         User user = userRepository.findByEmail(email).orElse(null);
         if (user == null) {
             return;
         }
 
+        int baseMinutes = systemInfoService != null
+                ? systemInfoService.getLockoutDurationMinutes(Math.max(1, lockoutDurationBase / 60))
+                : Math.max(1, lockoutDurationBase / 60);
+
         // Tính thời gian khóa (cấp số nhân)
-        int lockoutMinutes = (int) (lockoutDurationBase / 60.0 * Math.pow(lockoutMultiplier, attempts - maxAttempts));
-        LocalDateTime lockedUntil = LocalDateTime.now().plusMinutes(lockoutMinutes);
+        int lockoutMinutes = (int) (baseMinutes * Math.pow(lockoutMultiplier, Math.max(0, attempts - effectiveMaxAttempts)));
+        LocalDateTime lockedUntil = LocalDateTime.now().plusMinutes(Math.max(1, lockoutMinutes));
 
         // Cập nhật user
         user.setStatus(User.UserStatus.LOCKED);

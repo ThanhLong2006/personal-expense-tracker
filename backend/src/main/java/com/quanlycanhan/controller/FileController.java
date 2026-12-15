@@ -85,6 +85,8 @@ public class FileController {
         if (lower.endsWith(".jpg") || lower.endsWith(".jpeg")) return MediaType.IMAGE_JPEG_VALUE;
         if (lower.endsWith(".png")) return MediaType.IMAGE_PNG_VALUE;
         if (lower.endsWith(".gif")) return MediaType.IMAGE_GIF_VALUE;
+        if (lower.endsWith(".webp")) return "image/webp";
+        if (lower.endsWith(".ico")) return "image/x-icon";
         return "application/octet-stream";
     }
 }

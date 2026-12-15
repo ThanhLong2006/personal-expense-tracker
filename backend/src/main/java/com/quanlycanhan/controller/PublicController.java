@@ -1,29 +1,46 @@
 package com.quanlycanhan.controller;
 
-import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
-
 import com.quanlycanhan.dto.response.ApiResponse;
+import com.quanlycanhan.entity.Category;
+import com.quanlycanhan.entity.Feedback;
+import com.quanlycanhan.entity.NewsArticle;
+import com.quanlycanhan.entity.User;
+import com.quanlycanhan.repository.CategoryRepository;
+import com.quanlycanhan.repository.TransactionRepository;
+import com.quanlycanhan.repository.UserRepository;
+import com.quanlycanhan.service.NewsArticleService;
+import com.quanlycanhan.service.NotificationService;
+import com.quanlycanhan.service.SystemInfoService;
+import lombok.Data;
+import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.http.ResponseEntity;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDateTime;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 /**
  * Controller công khai - không cần authentication
  * - Endpoint test để kiểm tra API hoạt động
- * - Thông tin hệ thống công khai
+ * - Thông tin & thống kê hệ thống công khai kết nối với trang Public Website
  */
 @RestController
 @RequestMapping("/public")
+@RequiredArgsConstructor
 public class PublicController {
 
-    /**
-     * Endpoint test công khai - kiểm tra API hoạt động
-     * GET /api/public/test
-     */
+    private final UserRepository userRepository;
+    private final TransactionRepository transactionRepository;
+    private final CategoryRepository categoryRepository;
+    private final NotificationService notificationService;
+    private final SystemInfoService systemInfoService;
+    private final NewsArticleService newsArticleService;
+
     @GetMapping("/test")
     public ResponseEntity<ApiResponse<Map<String, Object>>> test() {
         Map<String, Object> data = new HashMap<>();
@@ -39,25 +56,83 @@ public class PublicController {
         return ResponseEntity.ok(ApiResponse.success(data));
     }
 
-    /**
-     * Thông tin API công khai
-     * GET /api/public/info
-     */
     @GetMapping("/info")
     public ResponseEntity<ApiResponse<Map<String, Object>>> info() {
+        var publicInfo = systemInfoService.getPublicSystemInfo();
         Map<String, Object> info = new HashMap<>();
-        info.put("name", "Quản Lý Cá Nhân API");
-        info.put("version", "1.0.0");
-        info.put("description", "API backend cho ứng dụng quản lý chi tiêu cá nhân");
-        info.put("publicEndpoints", Map.of(
-            "register", "POST /api/auth/register - Đăng ký tài khoản mới",
-            "login", "POST /api/auth/login - Đăng nhập",
-            "verifyOtp", "POST /api/auth/verify-otp - Xác thực OTP",
-            "resendOtp", "POST /api/auth/resend-otp?email=... - Gửi lại OTP",
-            "forgotPassword", "POST /api/auth/forgot-password?email=... - Quên mật khẩu",
-            "resetPassword", "POST /api/auth/reset-password?token=...&newPassword=... - Đặt lại mật khẩu"
-        ));
+        info.put("name", publicInfo.getSystemName());
+        info.put("version", publicInfo.getAppVersion());
+        info.put("description", publicInfo.getDescription());
         return ResponseEntity.ok(ApiResponse.success(info));
     }
-}
 
+    @GetMapping("/system-info")
+    @Transactional(readOnly = true)
+    public ResponseEntity<ApiResponse<SystemInfoService.PublicSystemInfoDTO>> getPublicSystemInfo() {
+        return ResponseEntity.ok(ApiResponse.success(systemInfoService.getPublicSystemInfo()));
+    }
+
+    @GetMapping("/news")
+    @Transactional(readOnly = true)
+    public ResponseEntity<ApiResponse<Page<NewsArticle>>> getPublicNews(
+            @RequestParam(required = false) String category,
+            @RequestParam(required = false) String keyword,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size
+    ) {
+        return ResponseEntity.ok(ApiResponse.success(
+                newsArticleService.getPublishedArticles(category, keyword, PageRequest.of(page, size))
+        ));
+    }
+
+    @GetMapping("/news/{slugOrId}")
+    public ResponseEntity<ApiResponse<NewsArticle>> getPublicNewsDetail(@PathVariable String slugOrId) {
+        return ResponseEntity.ok(ApiResponse.success(
+                newsArticleService.getPublishedArticleAndIncrementView(slugOrId)
+        ));
+    }
+
+    @GetMapping("/stats")
+    @Transactional(readOnly = true)
+    public ResponseEntity<ApiResponse<Map<String, Object>>> getPublicStats() {
+        Map<String, Object> stats = new HashMap<>();
+        stats.put("totalUsers", userRepository.count());
+        stats.put("activeUsers", userRepository.countByStatus(User.UserStatus.ACTIVE));
+        stats.put("totalTransactions", transactionRepository.count());
+        stats.put("systemCategories", categoryRepository.findBySystemDefaultTrueAndDeletedFalseOrderBySortOrderAscNameAsc().size());
+        return ResponseEntity.ok(ApiResponse.success(stats));
+    }
+
+    @GetMapping("/categories")
+    @Transactional(readOnly = true)
+    public ResponseEntity<ApiResponse<List<Category>>> getSystemCategories() {
+        return ResponseEntity.ok(ApiResponse.success(
+            categoryRepository.findBySystemDefaultTrueAndDeletedFalseOrderBySortOrderAscNameAsc()
+        ));
+    }
+
+    @PostMapping("/feedback")
+    public ResponseEntity<ApiResponse<Feedback>> submitWebsiteFeedback(
+            @RequestBody PublicFeedbackRequest request
+    ) {
+        Feedback feedback = notificationService.submitPublicFeedback(
+                request.getSenderName(),
+                request.getSenderEmail(),
+                request.getCategory(),
+                request.getSubject(),
+                request.getDeviceInfo(),
+                request.getMessage()
+        );
+        return ResponseEntity.ok(ApiResponse.success("Yêu cầu hỗ trợ đã được gửi thành công!", feedback));
+    }
+
+    @Data
+    public static class PublicFeedbackRequest {
+        private String senderName;
+        private String senderEmail;
+        private String category;
+        private String subject;
+        private String deviceInfo;
+        private String message;
+    }
+}

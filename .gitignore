@@ -39,6 +39,7 @@ application.properties
 application.yml
 application-*.properties
 application-*.yml
+!backend/src/main/resources/application-docker.yml
 secrets/
 config/local/
 *.key

@@ -4,11 +4,14 @@ import com.quanlycanhan.dto.response.ApiResponse;
 import com.quanlycanhan.entity.RecurringTransaction;
 import com.quanlycanhan.service.RecurringTransactionService;
 import com.quanlycanhan.util.SecurityUtil;
+import lombok.Data;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
+import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.List;
 
 @RestController
@@ -28,28 +31,81 @@ public class RecurringTransactionController {
 
     @PostMapping
     public ResponseEntity<ApiResponse<RecurringTransaction>> createRecurringTransaction(
-            @RequestBody RecurringTransaction rt,
+            @RequestBody RecurringTransactionRequest request,
             Authentication authentication) {
-        // In a real app, we should use a DTO and map it. For simplicity, we use the Entity with limited fields.
-        // We'll trust the input for now as this is a fast implementation.
         Long userId = securityUtil.getUserId(authentication);
-        // User should be set by service or here
-        // rt.setUser(userRepository.getReferenceById(userId)); // Need user repo or service handle it
-        return ResponseEntity.ok(ApiResponse.success(recurringTransactionService.createRecurringTransaction(rt)));
+        RecurringTransaction created = recurringTransactionService.createRecurringTransaction(
+                userId,
+                request.getCategoryId(),
+                request.getAmount(),
+                request.getCurrency(),
+                request.getFrequency(),
+                request.getStartDate(),
+                request.getEndDate(),
+                request.getNote(),
+                request.getStatus()
+        );
+        return ResponseEntity.ok(ApiResponse.success("Tạo giao dịch định kỳ thành công", created));
+    }
+
+    @PutMapping("/{id}")
+    public ResponseEntity<ApiResponse<RecurringTransaction>> updateRecurringTransaction(
+            @PathVariable Long id,
+            @RequestBody RecurringTransactionRequest request,
+            Authentication authentication) {
+        Long userId = securityUtil.getUserId(authentication);
+        RecurringTransaction updated = recurringTransactionService.updateRecurringTransaction(
+                id,
+                userId,
+                request.getCategoryId(),
+                request.getAmount(),
+                request.getCurrency(),
+                request.getFrequency(),
+                request.getStartDate(),
+                request.getEndDate(),
+                request.getNote(),
+                request.getStatus()
+        );
+        return ResponseEntity.ok(ApiResponse.success("Cập nhật giao dịch định kỳ thành công", updated));
+    }
+
+    @PatchMapping("/{id}/toggle")
+    public ResponseEntity<ApiResponse<RecurringTransaction>> toggleRecurringTransaction(
+            @PathVariable Long id,
+            Authentication authentication) {
+        Long userId = securityUtil.getUserId(authentication);
+        RecurringTransaction updated = recurringTransactionService.toggleStatus(id, userId);
+        return ResponseEntity.ok(ApiResponse.success(updated));
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<ApiResponse<String>> deleteRecurringTransaction(@PathVariable Long id) {
-        recurringTransactionService.deleteRecurringTransaction(id);
+    public ResponseEntity<ApiResponse<String>> deleteRecurringTransaction(
+            @PathVariable Long id,
+            Authentication authentication) {
+        Long userId = securityUtil.getUserId(authentication);
+        recurringTransactionService.deleteRecurringTransaction(id, userId);
         return ResponseEntity.ok(ApiResponse.success("Xóa thành công", null));
     }
 
     /**
-     * Endpoint to manually trigger processing (for testing)
+     * Endpoint to manually trigger processing for current user
      */
     @PostMapping("/process")
-    public ResponseEntity<ApiResponse<String>> processManual() {
-        recurringTransactionService.processRecurringTransactions();
-        return ResponseEntity.ok(ApiResponse.success("Đã kích hoạt xử lý thủ công", null));
+    public ResponseEntity<ApiResponse<Integer>> processManual(Authentication authentication) {
+        Long userId = securityUtil.getUserId(authentication);
+        int count = recurringTransactionService.processUserRecurringTransactions(userId);
+        return ResponseEntity.ok(ApiResponse.success("Đã xử lý " + count + " giao dịch định kỳ", count));
+    }
+
+    @Data
+    public static class RecurringTransactionRequest {
+        private Long categoryId;
+        private BigDecimal amount;
+        private String currency;
+        private RecurringTransaction.Frequency frequency;
+        private LocalDate startDate;
+        private LocalDate endDate;
+        private String note;
+        private RecurringTransaction.Status status;
     }
 }

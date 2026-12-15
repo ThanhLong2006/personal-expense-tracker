@@ -30,7 +30,7 @@
     "react-router-dom": "^6.20.0",
     "recharts": "^2.10.3",
     "tesseract.js": "^5.0.4",
-    "xlsx": "^0.21.4",
+    "xlsx": "^0.18.5",
     "zustand": "^4.4.7"
   },
   "devDependencies": {

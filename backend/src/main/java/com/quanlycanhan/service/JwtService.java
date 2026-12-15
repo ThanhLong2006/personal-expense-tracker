@@ -55,9 +55,6 @@ public class JwtService {
         return createToken(extraClaims, userDetails.getUsername(), expirationMs);
     }
 
-    /**
-     * Tạo JWT token – ĐÃ SỬA DÒNG GÂY LỖI Ở ĐÂY!!!
-     */
     private String createToken(Map<String, Object> claims, String subject, long expirationMs) {
         Date now = new Date();
         Date expiryDate = new Date(now.getTime() + expirationMs);
@@ -68,8 +65,7 @@ public class JwtService {
                 .issuedAt(now)
                 .expiration(expiryDate)
                 // ←←←←←←←←←←←←←←←←←←←←←←←←←←←←←←←←←←←←←←←←←←←←←←←←←←←←←←←←←←←←←←
-                // DÒNG DUY NHẤT BỊ SỬA – THÊM THUẬT TOÁN HS512 → FIX HOÀN TOÀN!!!
-                .signWith(getSigningKey(), Jwts.SIG.HS512)
+                .signWith(getSigningKey(), Jwts.SIG.HS256)
                 // ←←←←←←←←←←←←←←←←←←←←←←←←←←←←←←←←←←←←←←←←←←←←←←←←←←←←←←←←←←←←←←
                 .compact();
     }

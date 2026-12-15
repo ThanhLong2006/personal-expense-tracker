@@ -1,14 +1,16 @@
 import React, { useState, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
+import * as XLSX from "xlsx";
+import toast from "react-hot-toast";
 import {
   FaFileExport,
   FaCalendarCheck,
   FaTriangleExclamation,
   FaChartLine,
   FaPercent,
+  FaFileExcel,
 } from "react-icons/fa6";
 import { getMonthlyStats } from "../../api/transactions";
-import FloatingQuickAction from "../../components/common/FloatingQuickAction";
 
 interface MonthlyData {
   income: number;
@@ -28,20 +30,21 @@ interface ReportSummary {
 }
 
 const ReportsPage: React.FC = () => {
-  const [year, setYear] = useState(new Date().getFullYear());
+  const currentYear = new Date().getFullYear();
+  const availableYears = useMemo(
+    () => [currentYear - 3, currentYear - 2, currentYear - 1, currentYear],
+    [currentYear]
+  );
+
+  const [year, setYear] = useState(currentYear);
   const [viewMode, setViewMode] = useState<"table" | "chart">("table");
 
-  // Lấy dữ liệu báo cáo
   const { data: reportData, isLoading } = useQuery({
     queryKey: ["reports", year],
     queryFn: async () => {
       try {
-        const statsData = await getMonthlyStats(
-          `${year}-01-01`,
-          `${year}-12-31`
-        );
+        const statsData = await getMonthlyStats(`${year}-01-01`, `${year}-12-31`);
 
-        // Tổng hợp theo tháng
         const monthly: MonthlyData[] = Array(12)
           .fill(0)
           .map((_, idx) => ({
@@ -51,25 +54,16 @@ const ReportsPage: React.FC = () => {
             month: idx + 1,
           }));
 
-        interface StatsResponse {
-          year: number;
-          month: number;
-          income: number;
-          expense: number;
-          count: number;
-        }
-
         if (statsData && Array.isArray(statsData)) {
-          statsData.forEach((d: StatsResponse) => {
-            const mIdx = d.month - 1; // backend trả về month từ 1 đến 12
+          statsData.forEach((d: { month: number; income: number; expense: number }) => {
+            const mIdx = d.month - 1;
             if (mIdx >= 0 && mIdx < 12) {
-              monthly[mIdx].income = d.income || 0;
-              monthly[mIdx].expense = d.expense || 0;
+              monthly[mIdx].income = Number(d.income || 0);
+              monthly[mIdx].expense = Number(d.expense || 0);
             }
           });
         }
 
-        // Tính số dư cho mỗi tháng
         monthly.forEach((m) => {
           m.balance = m.income - m.expense;
         });
@@ -82,7 +76,6 @@ const ReportsPage: React.FC = () => {
     },
   });
 
-  // Tính toán thống kê tổng hợp
   const summary: ReportSummary = useMemo(() => {
     if (!reportData || reportData.length === 0) {
       return {
@@ -100,9 +93,7 @@ const ReportsPage: React.FC = () => {
     const totalExpense = reportData.reduce((sum, m) => sum + m.expense, 0);
     const totalBalance = totalIncome - totalExpense;
 
-    const monthsWithData = reportData.filter(
-      (m) => m.income > 0 || m.expense > 0
-    );
+    const monthsWithData = reportData.filter((m) => m.income > 0 || m.expense > 0);
     const avgMonthlyIncome =
       monthsWithData.length > 0 ? totalIncome / monthsWithData.length : 0;
     const avgMonthlyExpense =
@@ -110,14 +101,12 @@ const ReportsPage: React.FC = () => {
 
     const bestMonth =
       reportData.reduce(
-        (best, current, idx) =>
-          current.balance > reportData[best].balance ? idx : best,
+        (best, current, idx) => (current.balance > reportData[best].balance ? idx : best),
         0
       ) + 1;
     const worstMonth =
       reportData.reduce(
-        (worst, current, idx) =>
-          current.balance < reportData[worst].balance ? idx : worst,
+        (worst, current, idx) => (current.balance < reportData[worst].balance ? idx : worst),
         0
       ) + 1;
 
@@ -136,278 +125,204 @@ const ReportsPage: React.FC = () => {
     new Intl.NumberFormat("vi-VN", {
       style: "currency",
       currency: "VND",
+      maximumFractionDigits: 0,
     }).format(val);
 
-  const getMonthName = (month: number) => {
-    const months = [
-      "Tháng 1",
-      "Tháng 2",
-      "Tháng 3",
-      "Tháng 4",
-      "Tháng 5",
-      "Tháng 6",
-      "Tháng 7",
-      "Tháng 8",
-      "Tháng 9",
-      "Tháng 10",
-      "Tháng 11",
-      "Tháng 12",
-    ];
-    return months[month - 1];
-  };
+  const getMonthName = (month: number) => `Tháng ${month}`;
 
   const getFinancialStatus = (income: number, expense: number) => {
     if (income === 0 && expense === 0)
       return {
         text: "Không có dữ liệu",
-        color: "text-slate-500",
-        bg: "bg-white",
+        color: "text-slate-500 dark:text-slate-400",
+        bg: "bg-slate-100 dark:bg-slate-700",
       };
     if (expense === 0)
-      return {
-        text: "Chỉ có thu nhập",
-        color: "text-green-600",
-        bg: "bg-green-100",
-      };
+      return { text: "Chỉ có thu nhập", color: "text-green-600", bg: "bg-green-100" };
     if (income === 0)
-      return {
-        text: "Chỉ có chi tiêu",
-        color: "text-red-600",
-        bg: "bg-red-100",
-      };
+      return { text: "Chỉ có chi tiêu", color: "text-red-600", bg: "bg-red-100" };
 
     const ratio = expense / income;
-    if (ratio > 1)
-      return { text: "Thâm hụt", color: "text-red-600", bg: "bg-red-100" };
-    if (ratio > 0.9)
-      return {
-        text: "Cảnh báo",
-        color: "text-yellow-600",
-        bg: "bg-yellow-100",
-      };
-    if (ratio > 0.7)
-      return { text: "Ổn định", color: "text-blue-600", bg: "bg-blue-100" };
+    if (ratio > 1) return { text: "Thâm hụt", color: "text-red-600", bg: "bg-red-100" };
+    if (ratio > 0.9) return { text: "Cảnh báo", color: "text-yellow-600", bg: "bg-yellow-100" };
+    if (ratio > 0.7) return { text: "Ổn định", color: "text-blue-600", bg: "bg-blue-100" };
     return { text: "Tốt", color: "text-green-600", bg: "bg-green-100" };
+  };
+
+  const handleExportCsv = () => {
+    if (!reportData || reportData.length === 0) return;
+    const headers = ["Tháng", "Thu nhập", "Chi tiêu", "Số dư", "Trạng thái"];
+    const csvContent = [
+      headers.join(","),
+      ...reportData.map((row) => {
+        const status = getFinancialStatus(row.income, row.expense);
+        return [`Tháng ${row.month}`, row.income, row.expense, row.balance, status.text].join(",");
+      }),
+    ].join("\n");
+
+    const blob = new Blob(["\uFEFF" + csvContent], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `bao-cao-tai-chinh-${year}.csv`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+    toast.success("Đã xuất báo cáo CSV!");
+  };
+
+  const handleExportExcel = () => {
+    if (!reportData || reportData.length === 0) return;
+    const rows = reportData.map((row) => ({
+      Tháng: `Tháng ${row.month}`,
+      "Thu nhập": row.income,
+      "Chi tiêu": row.expense,
+      "Số dư": row.balance,
+      "Trạng thái": getFinancialStatus(row.income, row.expense).text,
+    }));
+    const ws = XLSX.utils.json_to_sheet(rows);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, `BaoCao_${year}`);
+    XLSX.writeFile(wb, `bao-cao-tai-chinh-${year}.xlsx`);
+    toast.success("Đã xuất báo cáo Excel!");
   };
 
   if (isLoading) {
     return (
       <div className="flex items-center justify-center min-h-96">
         <div className="flex flex-col items-center space-y-4">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
-          <p className="text-gray-600">Đang tải báo cáo...</p>
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#00C4B4]"></div>
+          <p className="text-slate-500">Đang tải báo cáo...</p>
         </div>
       </div>
     );
   }
 
+  const maxChartAmount =
+    reportData && reportData.length > 0
+      ? Math.max(...reportData.map((m) => Math.max(m.income, m.expense)), 0)
+      : 0;
+
   return (
-    <div className="space-y-6 pl-6">
+    <div className="space-y-6 w-full min-w-0">
       {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 pt-[10px]">
-        <div className="mb-8">
-          <h1 className="text-3xl font-bold mb-2 text-slate-800 tracking-tight">
+      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 pt-2">
+        <div>
+          <h1 className="text-3xl font-bold mb-2 text-slate-800 dark:text-white tracking-tight">
             Báo cáo chi tiêu {year}
           </h1>
-
-          <div className="flex items-center gap-2 group">
+          <div className="flex items-center gap-2">
             <span className="relative flex h-2 w-2">
               <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#00C4B4] opacity-75"></span>
               <span className="relative inline-flex rounded-full h-2 w-2 bg-[#00C4B4]"></span>
             </span>
-
             <span className="text-[13px] font-medium text-slate-400">
-              Phân tích chi tiết tình hình chi tiêu
+              Phân tích chi tiết tình hình chi tiêu theo từng tháng
             </span>
           </div>
         </div>
 
-        {/* Actions */}
         <div className="flex items-center gap-3 flex-wrap">
-          {/* Export Button */}
           <button
-            onClick={() => {
-              if (!reportData || reportData.length === 0) return;
-
-              const headers = [
-                "Tháng",
-                "Thu nhập",
-                "Chi tiêu",
-                "Số dư",
-                "Trạng thái",
-              ];
-              const csvContent = [
-                headers.join(","),
-                ...reportData.map((row) => {
-                  const status = getFinancialStatus(row.income, row.expense);
-                  return [
-                    `Tháng ${row.month}`,
-                    row.income,
-                    row.expense,
-                    row.balance,
-                    status.text,
-                  ].join(",");
-                }),
-              ].join("\n");
-
-              const blob = new Blob(["\uFEFF" + csvContent], {
-                type: "text/csv;charset=utf-8;",
-              });
-              const url = URL.createObjectURL(blob);
-              const link = document.createElement("a");
-              link.setAttribute("href", url);
-              link.setAttribute("download", `bao-cao-tai-chinh-${year}.csv`);
-              document.body.appendChild(link);
-              link.click();
-              document.body.removeChild(link);
-            }}
+            type="button"
+            onClick={handleExportExcel}
             disabled={!reportData || reportData.length === 0}
-            className="btn btn-outline border-slate-200 hover:border-orange-500 hover:bg-orange-50 text-slate-900 hover:text-orange-600 gap-2 transition-all duration-300 disabled:opacity-40 disabled:bg-slate-50 disabled:text-slate-400 disabled:border-slate-100"
+            className="btn btn-outline border-[#0EA5E9] text-[#0EA5E9] hover:bg-[#0EA5E9] hover:text-white hover:border-[#0EA5E9] gap-2"
+          >
+            <FaFileExcel size={14} />
+            <span className="font-semibold">Excel</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={handleExportCsv}
+            disabled={!reportData || reportData.length === 0}
+            className="btn btn-outline border-[#0EA5E9] text-[#0EA5E9] hover:bg-[#0EA5E9] hover:text-white hover:border-[#0EA5E9] gap-2"
           >
             <FaFileExport size={14} />
-            <span className="font-semibold">Export</span>
+            <span className="font-semibold">CSV</span>
           </button>
 
           {/* Year Selector */}
-          <div className="relative min-w-[120px]">
-            <div className="dropdown dropdown-bottom dropdown-end w-full">
-              <div
-                tabIndex={0}
-                role="button"
-                className="w-full bg-slate-50 border-2 border-slate-200 rounded-xl px-4 py-[0.5rem] focus:border-[#00C4B4] focus:bg-white transition-all duration-200 text-slate-700 cursor-pointer hover:border-slate-300 flex items-center justify-between"
-              >
-                <span>{year}</span>
-                <svg
-                  className="w-5 h-5 text-slate-400"
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M19 9l-7 7-7-7"
-                  />
-                </svg>
-              </div>
-              <ul
-                tabIndex={0}
-                className="dropdown-content z-[1] menu p-1 shadow-lg bg-white rounded-lg w-full border border-slate-200 mt-1"
-              >
-                <li>
-                  <button
-                    onClick={() => setYear(2023)}
-                    className={`px-3 py-2 rounded-md transition-all duration-200 text-left w-full ${
-                      year === 2023
-                        ? "bg-slate-100 text-slate-800 font-medium"
-                        : "text-slate-600 hover:bg-slate-50"
-                    }`}
-                  >
-                    2023
-                  </button>
-                </li>
-                <li>
-                  <button
-                    onClick={() => setYear(2024)}
-                    className={`px-3 py-2 rounded-md transition-all duration-200 text-left w-full ${
-                      year === 2024
-                        ? "bg-slate-100 text-slate-800 font-medium"
-                        : "text-slate-600 hover:bg-slate-50"
-                    }`}
-                  >
-                    2024
-                  </button>
-                </li>
-                <li>
-                  <button
-                    onClick={() => setYear(2025)}
-                    className={`px-3 py-2 rounded-md transition-all duration-200 text-left w-full ${
-                      year === 2025
-                        ? "bg-slate-100 text-slate-800 font-medium"
-                        : "text-slate-600 hover:bg-slate-50"
-                    }`}
-                  >
-                    2025
-                  </button>
-                </li>
-              </ul>
-            </div>
-          </div>
+          <select
+            value={year}
+            onChange={(e) => setYear(Number(e.target.value))}
+            className="select bg-white dark:bg-slate-800 border-2 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 font-semibold rounded-xl"
+          >
+            {availableYears.map((y) => (
+              <option key={y} value={y}>
+                Năm {y}
+              </option>
+            ))}
+          </select>
         </div>
       </div>
 
       {/* Insights */}
       <div className="space-y-4">
-        <h3 className="text-lg font-semibold text-slate-800">
-          Thông tin chi tiết trong năm nay
+        <h3 className="text-lg font-semibold text-slate-800 dark:text-white">
+          Thông tin chi tiết trong năm {year}
         </h3>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-          {/* Tháng tốt nhất */}
-          <div className="border-2 border-slate-200 rounded-xl p-4 hover:border-green-300 transition-all duration-300">
+          <div className="bg-white dark:bg-slate-800 border-2 border-slate-200 dark:border-slate-700 rounded-xl p-4 hover:border-green-300 transition-all">
             <div className="flex items-center mb-3">
               <div className="w-10 h-10 rounded-lg border-2 border-green-200 flex items-center justify-center">
                 <FaCalendarCheck className="text-green-600 text-lg" />
               </div>
-              <span className="text-xs pl-[10px] font-bold text-green-600 uppercase tracking-wider">
+              <span className="text-xs pl-3 font-bold text-green-600 uppercase tracking-wider">
                 Tháng tốt nhất
               </span>
             </div>
-            <div className="text-xl font-black text-slate-800 leading-none mb-1 ">
+            <div className="text-xl font-black text-slate-800 dark:text-white mb-1">
               {getMonthName(summary.bestMonth)}
             </div>
-            <div className="text-xs text-slate-500 ">Thu nhập cao nhất</div>
+            <div className="text-xs text-slate-500">Số dư cao nhất</div>
           </div>
 
-          {/* Tháng cần cải thiện */}
-          <div className="border-2 border-slate-200 rounded-xl p-4 hover:border-orange-300 transition-all duration-300">
+          <div className="bg-white dark:bg-slate-800 border-2 border-slate-200 dark:border-slate-700 rounded-xl p-4 hover:border-orange-300 transition-all">
             <div className="flex items-center mb-3">
               <div className="w-10 h-10 rounded-lg border-2 border-orange-200 flex items-center justify-center">
                 <FaTriangleExclamation className="text-orange-600 text-lg" />
               </div>
-              <span className="text-xs pl-[10px] font-bold text-orange-600 uppercase tracking-wider">
+              <span className="text-xs pl-3 font-bold text-orange-600 uppercase tracking-wider">
                 Cần cải thiện
               </span>
             </div>
-            <div className="text-xl font-black text-slate-800 leading-none mb-1">
+            <div className="text-xl font-black text-slate-800 dark:text-white mb-1">
               {getMonthName(summary.worstMonth)}
             </div>
-            <div className="text-xs text-slate-500">Cần chú ý hơn</div>
+            <div className="text-xs text-slate-500">Cần chú ý cân đối</div>
           </div>
 
-          {/* Trung bình chi tiêu */}
-          <div className="border-2 border-slate-200 rounded-xl p-4 hover:border-blue-300 transition-all duration-300">
+          <div className="bg-white dark:bg-slate-800 border-2 border-slate-200 dark:border-slate-700 rounded-xl p-4 hover:border-blue-300 transition-all">
             <div className="flex items-center mb-3">
               <div className="w-10 h-10 rounded-lg border-2 border-blue-200 flex items-center justify-center">
                 <FaChartLine className="text-blue-600 text-lg" />
               </div>
-              <span className="text-xs pl-[10px] font-bold text-blue-600 uppercase tracking-wider">
+              <span className="text-xs pl-3 font-bold text-blue-600 uppercase tracking-wider">
                 TB chi tiêu
               </span>
             </div>
-            <div className="text-xl font-black text-slate-800 leading-none mb-1">
+            <div className="text-xl font-black text-slate-800 dark:text-white mb-1">
               {formatCurrency(summary.avgMonthlyExpense)}
             </div>
             <div className="text-xs text-slate-500">Trung bình/tháng</div>
           </div>
 
-          {/* Tỷ lệ tiết kiệm */}
-          <div className="border-2 border-slate-200 rounded-xl p-4 hover:border-purple-300 transition-all duration-300">
+          <div className="bg-white dark:bg-slate-800 border-2 border-slate-200 dark:border-slate-700 rounded-xl p-4 hover:border-purple-300 transition-all">
             <div className="flex items-center mb-3">
               <div className="w-10 h-10 rounded-lg border-2 border-purple-200 flex items-center justify-center">
                 <FaPercent className="text-purple-600 text-lg" />
               </div>
-              <span className="text-xs pl-[10px] font-bold text-purple-600 uppercase tracking-wider">
+              <span className="text-xs pl-3 font-bold text-purple-600 uppercase tracking-wider">
                 Tỷ lệ tiết kiệm
               </span>
             </div>
-            <div className="text-xl font-black text-slate-800 leading-none mb-1">
+            <div className="text-xl font-black text-slate-800 dark:text-white mb-1">
               {summary.totalIncome > 0
-                ? `${(
-                    (summary.totalBalance / summary.totalIncome) *
-                    100
-                  ).toFixed(1)}%`
+                ? `${((summary.totalBalance / summary.totalIncome) * 100).toFixed(1)}%`
                 : "0%"}
             </div>
             <div className="text-xs text-slate-500">Hiệu quả tiết kiệm</div>
@@ -415,30 +330,30 @@ const ReportsPage: React.FC = () => {
         </div>
       </div>
 
-      {/* Data Section Header */}
+      {/* View Mode Switcher */}
       <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-        <h2 className="text-lg font-semibold text-slate-800">
+        <h2 className="text-lg font-semibold text-slate-800 dark:text-white">
           Chi tiết theo tháng
         </h2>
-
-        {/* Chuyển đổi chế độ xem */}
-        <div className="flex items-center gap-4">
+        <div className="flex items-center gap-3">
           <button
+            type="button"
             onClick={() => setViewMode("table")}
-            className={`px-4 text-sm h-10 rounded-xl border-2 font-medium transition-all duration-200 ${
+            className={`px-4 text-sm h-10 rounded-xl border-2 font-medium transition-all ${
               viewMode === "table"
-                ? "border-[#00C4B4] text-[#00C4B4] bg-[#00C4B4]/5"
-                : "border-slate-200 text-slate-600 hover:border-[#00C4B4] hover:text-[#00C4B4] hover:bg-slate-50"
+                ? "border-[#0EA5E9] text-[#0EA5E9] bg-[#0EA5E9]/10"
+                : "border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:border-[#0EA5E9]"
             }`}
           >
             Bảng
           </button>
           <button
+            type="button"
             onClick={() => setViewMode("chart")}
-            className={`px-4 text-sm h-10 rounded-xl border-2 font-medium transition-all duration-200 ${
+            className={`px-4 text-sm h-10 rounded-xl border-2 font-medium transition-all ${
               viewMode === "chart"
-                ? "border-[#00C4B4] text-[#00C4B4] bg-[#00C4B4]/5"
-                : "border-slate-200 text-slate-600 hover:border-[#00C4B4] hover:text-[#00C4B4] hover:bg-slate-50"
+                ? "border-[#0EA5E9] text-[#0EA5E9] bg-[#0EA5E9]/10"
+                : "border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:border-[#0EA5E9]"
             }`}
           >
             Biểu đồ
@@ -446,59 +361,56 @@ const ReportsPage: React.FC = () => {
         </div>
       </div>
 
-      {/* Data Table */}
+      {/* Table */}
       {viewMode === "table" && (
-        <div className="bg-white rounded-xl shadow-sm border border-white overflow-hidden">
+        <div className="bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 overflow-hidden">
           <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-white">
-              <thead className="bg-white">
+            <table className="min-w-full divide-y divide-slate-200 dark:divide-slate-700">
+              <thead className="bg-slate-50 dark:bg-slate-900/60">
                 <tr>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">
+                  <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase">
                     Tháng
                   </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">
+                  <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase">
                     Thu nhập
                   </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">
+                  <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase">
                     Chi tiêu
                   </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">
+                  <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase">
                     Số dư
                   </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">
+                  <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase">
                     Trạng thái
                   </th>
                 </tr>
               </thead>
-              <tbody className="bg-white divide-y divide-white">
+              <tbody className="divide-y divide-slate-100 dark:divide-slate-700">
                 {reportData?.map((monthData, idx) => {
-                  const status = getFinancialStatus(
-                    monthData.income,
-                    monthData.expense
-                  );
+                  const status = getFinancialStatus(monthData.income, monthData.expense);
                   return (
-                    <tr key={idx} className="hover:bg-white">
-                      <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-slate-900">
+                    <tr key={idx} className="hover:bg-slate-50 dark:hover:bg-slate-700/30">
+                      <td className="px-6 py-4 text-sm font-semibold text-slate-900 dark:text-white">
                         {getMonthName(monthData.month)}
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm text-green-600 font-medium">
+                      <td className="px-6 py-4 text-sm text-green-600 dark:text-green-400 font-medium">
                         {formatCurrency(monthData.income)}
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm text-red-600 font-medium">
+                      <td className="px-6 py-4 text-sm text-red-600 dark:text-red-400 font-medium">
                         {formatCurrency(monthData.expense)}
                       </td>
                       <td
-                        className={`px-6 py-4 whitespace-nowrap text-sm font-medium ${
+                        className={`px-6 py-4 text-sm font-bold ${
                           monthData.balance >= 0
-                            ? "text-green-600"
-                            : "text-red-600"
+                            ? "text-green-600 dark:text-green-400"
+                            : "text-red-600 dark:text-red-400"
                         }`}
                       >
                         {formatCurrency(monthData.balance)}
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap">
+                      <td className="px-6 py-4">
                         <span
-                          className={`inline-flex px-2 py-1 text-xs font-medium rounded-full ${status.bg} ${status.color}`}
+                          className={`inline-flex px-2.5 py-1 text-xs font-semibold rounded-full ${status.bg} ${status.color}`}
                         >
                           {status.text}
                         </span>
@@ -512,53 +424,46 @@ const ReportsPage: React.FC = () => {
         </div>
       )}
 
-      {/* Chế độ xem biểu đồ đơn giản */}
+      {/* Chart */}
       {viewMode === "chart" && (
-        <div className="bg-white rounded-xl shadow-sm border border-white p-6">
-          <h3 className="text-lg font-semibold text-slate-900 mb-6">
+        <div className="bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 p-6">
+          <h3 className="text-lg font-semibold text-slate-900 dark:text-white mb-6">
             Biểu đồ thu chi theo tháng
           </h3>
           <div className="space-y-4">
             {reportData?.map((monthData, idx) => {
-              const maxAmount = Math.max(
-                ...reportData.map((m) => Math.max(m.income, m.expense))
-              );
               const incomeWidth =
-                maxAmount > 0 ? (monthData.income / maxAmount) * 100 : 0;
+                maxChartAmount > 0 ? (monthData.income / maxChartAmount) * 100 : 0;
               const expenseWidth =
-                maxAmount > 0 ? (monthData.expense / maxAmount) * 100 : 0;
+                maxChartAmount > 0 ? (monthData.expense / maxChartAmount) * 100 : 0;
 
               return (
-                <div key={idx} className="space-y-2">
-                  <div className="flex justify-between items-center">
-                    <span className="text-sm font-medium text-slate-700 w-20">
-                      {getMonthName(monthData.month)}
-                    </span>
-                    <div className="flex-1 mx-4 space-y-1">
-                      {/* Thanh thu nhập */}
-                      <div className="flex items-center space-x-2">
-                        <div className="w-full bg-white rounded-full h-2">
-                          <div
-                            className="bg-green-500 h-2 rounded-full transition-all duration-300"
-                            style={{ width: `${incomeWidth}%` }}
-                          ></div>
-                        </div>
-                        <span className="text-xs text-green-600 font-medium w-24 text-right">
-                          {formatCurrency(monthData.income)}
-                        </span>
+                <div key={idx} className="flex items-center gap-4">
+                  <span className="text-sm font-medium text-slate-700 dark:text-slate-300 w-20 flex-shrink-0">
+                    {getMonthName(monthData.month)}
+                  </span>
+                  <div className="flex-1 space-y-1.5 min-w-0">
+                    <div className="flex items-center gap-3">
+                      <div className="w-full bg-slate-100 dark:bg-slate-700 rounded-full h-2.5 overflow-hidden">
+                        <div
+                          className="bg-green-500 h-2.5 rounded-full transition-all duration-300"
+                          style={{ width: `${incomeWidth}%` }}
+                        />
                       </div>
-                      {/* Thanh chi tiêu */}
-                      <div className="flex items-center space-x-2">
-                        <div className="w-full bg-white rounded-full h-2">
-                          <div
-                            className="bg-red-500 h-2 rounded-full transition-all duration-300"
-                            style={{ width: `${expenseWidth}%` }}
-                          ></div>
-                        </div>
-                        <span className="text-xs text-red-600 font-medium w-24 text-right">
-                          {formatCurrency(monthData.expense)}
-                        </span>
+                      <span className="text-xs text-green-600 dark:text-green-400 font-semibold w-28 text-right flex-shrink-0">
+                        {formatCurrency(monthData.income)}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-3">
+                      <div className="w-full bg-slate-100 dark:bg-slate-700 rounded-full h-2.5 overflow-hidden">
+                        <div
+                          className="bg-red-500 h-2.5 rounded-full transition-all duration-300"
+                          style={{ width: `${expenseWidth}%` }}
+                        />
                       </div>
+                      <span className="text-xs text-red-600 dark:text-red-400 font-semibold w-28 text-right flex-shrink-0">
+                        {formatCurrency(monthData.expense)}
+                      </span>
                     </div>
                   </div>
                 </div>
@@ -568,16 +473,15 @@ const ReportsPage: React.FC = () => {
           <div className="mt-6 flex items-center justify-center space-x-6 text-sm">
             <div className="flex items-center space-x-2">
               <div className="w-3 h-3 bg-green-500 rounded-full"></div>
-              <span className="text-slate-600">Thu nhập</span>
+              <span className="text-slate-600 dark:text-slate-300">Thu nhập</span>
             </div>
             <div className="flex items-center space-x-2">
               <div className="w-3 h-3 bg-red-500 rounded-full"></div>
-              <span className="text-slate-600">Chi tiêu</span>
+              <span className="text-slate-600 dark:text-slate-300">Chi tiêu</span>
             </div>
           </div>
         </div>
       )}
-      <FloatingQuickAction />
     </div>
   );
 };

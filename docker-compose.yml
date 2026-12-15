@@ -61,7 +61,7 @@ services:
     container_name: qlcn-backend
     restart: unless-stopped
     ports:
-      - "8085:8084"
+      - "8085:8085"
     deploy:
       resources:
         limits:
@@ -82,6 +82,20 @@ services:
         condition: service_healthy # THÊM DÒNG NÀY – BẮT BUỘC!!!
       redis:
         condition: service_started
+    networks:
+      - app-network
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: qlcn-frontend
+    restart: unless-stopped
+    ports:
+      - "5173:80"
+    profiles: ["docker"]
+    depends_on:
+      - backend
     networks:
       - app-network
 

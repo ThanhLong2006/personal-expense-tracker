@@ -94,6 +94,58 @@ CREATE TABLE IF NOT EXISTS admin_activity_logs (
     INDEX idx_admin_logs_created_at (created_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+CREATE TABLE IF NOT EXISTS system_settings (
+    setting_key VARCHAR(100) NOT NULL PRIMARY KEY,
+    setting_value TEXT NULL,
+    setting_group VARCHAR(50) NOT NULL,
+    description VARCHAR(500) NULL,
+    updated_by_admin_id BIGINT NULL,
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    INDEX idx_system_settings_group (setting_group)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS news_articles (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    slug VARCHAR(220) NOT NULL UNIQUE,
+    title VARCHAR(300) NOT NULL,
+    summary VARCHAR(1000) NULL,
+    content TEXT NOT NULL,
+    category VARCHAR(100) NOT NULL,
+    thumbnail_url VARCHAR(500) NULL,
+    author_name VARCHAR(120) NULL,
+    read_time VARCHAR(50) NULL,
+    tags VARCHAR(300) NULL,
+    featured TINYINT(1) NOT NULL DEFAULT 0,
+    status VARCHAR(20) NOT NULL DEFAULT 'PUBLISHED',
+    views_count BIGINT NOT NULL DEFAULT 0,
+    created_by_admin_id BIGINT NULL,
+    published_at DATETIME NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    INDEX idx_news_status (status),
+    INDEX idx_news_category (category),
+    INDEX idx_news_published_at (published_at),
+    INDEX idx_news_featured (featured)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS login_history (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    user_id BIGINT NULL,
+    email VARCHAR(150) NOT NULL,
+    full_name VARCHAR(120) NULL,
+    role VARCHAR(20) NULL,
+    status VARCHAR(20) NOT NULL,
+    failure_reason VARCHAR(500) NULL,
+    ip_address VARCHAR(64) NULL,
+    user_agent VARCHAR(500) NULL,
+    device_info VARCHAR(150) NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    INDEX idx_login_history_user_id (user_id),
+    INDEX idx_login_history_email (email),
+    INDEX idx_login_history_status (status),
+    INDEX idx_login_history_created_at (created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 -- Optional: seed default categories
 INSERT INTO categories (name, icon, color, description, system_default, sort_order, deleted)
 VALUES

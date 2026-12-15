@@ -14,8 +14,8 @@ const Toggle: React.FC<ToggleProps> = ({
   return (
     <button
       type="button"
-      className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-[#00C4B4] focus:ring-offset-2 ${
-        checked ? "bg-[#00C4B4]" : "bg-gray-300"
+      className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-[#0EA5E9] focus:ring-offset-2 ${
+        checked ? "bg-[#0EA5E9]" : "bg-gray-300"
       } ${disabled ? "opacity-50 cursor-not-allowed" : "cursor-pointer"}`}
       onClick={() => !disabled && onChange(!checked)}
       disabled={disabled}

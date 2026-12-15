@@ -3,6 +3,7 @@ package com.quanlycanhan.repository;
 import com.quanlycanhan.entity.Notification;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
@@ -20,17 +21,28 @@ public interface NotificationRepository extends JpaRepository<Notification, Long
     /**
      * Tìm tất cả thông báo của user (phân trang, mới nhất trước)
      */
-    Page<Notification> findByUserIdOrderByCreatedAtDesc(Long userId, Pageable pageable);
+    @EntityGraph(attributePaths = "user")
+    @Query("SELECT n FROM Notification n WHERE n.user.id = :userId ORDER BY n.createdAt DESC")
+    Page<Notification> findByUserIdOrderByCreatedAtDesc(@Param("userId") Long userId, Pageable pageable);
 
     /**
      * Tìm thông báo chưa đọc của user
      */
-    Page<Notification> findByUserIdAndIsReadFalseOrderByCreatedAtDesc(Long userId, Pageable pageable);
+    @EntityGraph(attributePaths = "user")
+    @Query("SELECT n FROM Notification n WHERE n.user.id = :userId AND n.isRead = false ORDER BY n.createdAt DESC")
+    Page<Notification> findByUserIdAndIsReadFalseOrderByCreatedAtDesc(@Param("userId") Long userId, Pageable pageable);
+
+    /**
+     * Lịch sử thông báo do admin gửi
+     */
+    @EntityGraph(attributePaths = "user")
+    Page<Notification> findBySenderAdminIdIsNotNullOrderByCreatedAtDesc(Pageable pageable);
 
     /**
      * Đếm số thông báo chưa đọc của user
      */
-    long countByUserIdAndIsReadFalse(Long userId);
+    @Query("SELECT COUNT(n) FROM Notification n WHERE n.user.id = :userId AND n.isRead = false")
+    long countByUserIdAndIsReadFalse(@Param("userId") Long userId);
 
     /**
      * Đánh dấu tất cả thông báo của user là đã đọc

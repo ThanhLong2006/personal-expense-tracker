@@ -11,6 +11,7 @@ import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 import com.quanlycanhan.dto.response.ApiResponse;
 import com.quanlycanhan.exception.BusinessException;
@@ -57,6 +58,13 @@ public class GlobalExceptionHandler {
         String message = ex.getMessage() != null ? ex.getMessage() : ErrorCode.BAD_REQUEST.getDefaultMessage();
         return ResponseEntity.status(HttpStatus.BAD_REQUEST)
             .body(ApiResponse.error(message, ErrorCode.BAD_REQUEST.getCode()));
+    }
+
+    @ExceptionHandler(NoResourceFoundException.class)
+    public ResponseEntity<ApiResponse<String>> handleNotFound(NoResourceFoundException ex) {
+        logger.debug("Resource not found: {}", ex.getResourcePath());
+        return ResponseEntity.status(HttpStatus.NOT_FOUND)
+            .body(ApiResponse.error("Không tìm thấy tài nguyên yêu cầu", "NOT_FOUND"));
     }
 
     @ExceptionHandler(Exception.class)

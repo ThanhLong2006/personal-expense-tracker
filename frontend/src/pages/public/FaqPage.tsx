@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
+import { AnimatedBar, AnimatedTextNumber } from "../../components/common/ScrollMotion";
 import {
   ChevronDown,
   Search,
@@ -219,7 +220,7 @@ const FaqPage = () => {
             >
               <TrendingUp className="w-5 h-5 text-cyan-200" />
               <span className="text-sm font-semibold">
-                95% câu hỏi được giải đáp tại đây
+                <AnimatedTextNumber text="95%" /> câu hỏi được giải đáp tại đây
               </span>
             </motion.div>
 
@@ -291,8 +292,25 @@ const FaqPage = () => {
       </section>
 
       {/* FILTER TABS */}
-      <section className="py-10 bg-white border-b border-gray-100 sticky top-0 z-40 shadow-sm">
+      <section className="py-6 sm:py-8 bg-white border-b border-gray-100 sticky top-[68px] z-40 shadow-sm">
         <div className="container mx-auto px-6">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 max-w-4xl mx-auto mb-6">
+            {[
+              { label: "Câu hỏi được giải đáp ngay", value: "95%", percent: 95, color: "bg-sky-500" },
+              { label: "Xử lý trong vòng 5 phút", value: "92%", percent: 92, color: "bg-emerald-500" },
+              { label: "Mức độ hài lòng trung bình", value: "98%", percent: 98, color: "bg-indigo-500" },
+            ].map((stat, idx) => (
+              <div key={stat.label} className="rounded-2xl border border-slate-100 bg-slate-50 px-4 py-3">
+                <div className="flex items-center justify-between text-xs font-semibold text-slate-700 mb-1.5">
+                  <span>{stat.label}</span>
+                  <AnimatedTextNumber text={stat.value} className="text-sky-600 font-extrabold" />
+                </div>
+                <div className="h-2 w-full overflow-hidden rounded-full bg-slate-200">
+                  <AnimatedBar percent={stat.percent} delay={idx * 0.08} className={`h-full rounded-full ${stat.color}`} />
+                </div>
+              </div>
+            ))}
+          </div>
           <div className="flex flex-wrap justify-center gap-4">
             {categories.map((cat) => (
               <button

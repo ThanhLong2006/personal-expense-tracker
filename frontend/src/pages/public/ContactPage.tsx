@@ -1,707 +1,810 @@
+import * as React from "react";
 import { useState } from "react";
-import { motion } from "framer-motion";
+import toast from "react-hot-toast";
+import { submitPublicFeedback } from "../../api/notifications";
+import { AnimatedBar, AnimatedTextNumber } from "../../components/common/ScrollMotion";
 import {
+  ArrowRight,
+  BriefcaseBusiness,
+  ChevronDownIcon,
+  Clock3,
+  KeyRound,
+  Lightbulb,
+  LockKeyhole,
   Mail,
-  Phone,
-  MapPin,
   MessageCircle,
   Send,
-  CheckCircle,
-  Clock,
-  Sparkles,
-  Star,
-  Zap,
-  Heart,
-  Users,
-  Award,
+  ShieldAlert,
+  ShieldCheck,
+  Smartphone,
 } from "lucide-react";
 
-const ContactPage = () => {
-  const [formData, setFormData] = useState({
-    name: "",
-    email: "",
-    phone: "",
-    subject: "",
-    message: "",
-  });
-  const [submitted, setSubmitted] = useState(false);
-  const [loading, setLoading] = useState(false);
+type ClassValue =
+  | string
+  | number
+  | boolean
+  | null
+  | undefined
+  | ClassValue[]
+  | Record<string, unknown>;
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setLoading(true);
+const classNames = (value: ClassValue): string => {
+  if (typeof value === "string" || typeof value === "number") {
+    return String(value);
+  }
+  if (Array.isArray(value)) {
+    return value.map(classNames).filter(Boolean).join(" ");
+  }
+  if (value && typeof value === "object") {
+    return Object.entries(value)
+      .filter(([, enabled]) => Boolean(enabled))
+      .map(([name]) => name)
+      .join(" ");
+  }
+  return "";
+};
 
-    // Giả lập gửi form
-    await new Promise((resolve) => setTimeout(resolve, 1500));
+const cn = (...inputs: ClassValue[]) =>
+  inputs.map(classNames).filter(Boolean).join(" ");
 
-    setSubmitted(true);
-    setLoading(false);
-    setFormData({ name: "", email: "", phone: "", subject: "", message: "" });
+type BadgeVariant = "default" | "secondary" | "destructive" | "outline";
+type ButtonVariant =
+  | "default"
+  | "destructive"
+  | "outline"
+  | "secondary"
+  | "ghost"
+  | "link";
+type ButtonSize = "default" | "sm" | "lg" | "icon";
 
-    // Tự động ẩn thông báo sau 6 giây
-    setTimeout(() => setSubmitted(false), 6000);
+const badgeVariants = ({ variant = "default" }: { variant?: BadgeVariant }) =>
+  cn(
+    "inline-flex items-center rounded-md border px-2.5 py-0.5 text-xs font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2",
+    {
+      default:
+        "border-transparent bg-primary text-primary-foreground shadow hover:bg-primary/80",
+      secondary:
+        "border-transparent bg-secondary text-secondary-foreground hover:bg-secondary/80",
+      destructive:
+        "border-transparent bg-destructive text-destructive-foreground shadow hover:bg-destructive/80",
+      outline: "text-foreground",
+    }[variant],
+  );
+
+const buttonVariants = ({
+  variant = "default",
+  size = "default",
+  className,
+}: {
+  variant?: ButtonVariant;
+  size?: ButtonSize;
+  className?: ClassValue;
+}) =>
+  cn(
+    "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0",
+    {
+      default: "bg-primary text-primary-foreground shadow hover:bg-primary/90",
+      destructive:
+        "bg-destructive text-destructive-foreground shadow-sm hover:bg-destructive/90",
+      outline:
+        "border border-input bg-background shadow-sm hover:bg-accent hover:text-accent-foreground",
+      secondary:
+        "bg-secondary text-secondary-foreground shadow-sm hover:bg-secondary/80",
+      ghost: "hover:bg-accent hover:text-accent-foreground",
+      link: "text-primary underline-offset-4 hover:underline",
+    }[variant],
+    {
+      default: "h-9 px-4 py-2",
+      sm: "h-8 rounded-md px-3 text-xs",
+      lg: "h-10 rounded-md px-8",
+      icon: "h-9 w-9",
+    }[size],
+    className,
+  );
+
+interface AccordionContextValue {
+  value: string;
+  toggleValue: (value: string) => void;
+}
+
+const AccordionContext = React.createContext<AccordionContextValue | null>(null);
+const AccordionItemContext = React.createContext<string | null>(null);
+
+const Accordion = ({
+  children,
+  defaultValue = "",
+  onValueChange,
+  className,
+}: {
+  children: React.ReactNode;
+  defaultValue?: string;
+  onValueChange?: (value: string) => void;
+  className?: string;
+}) => {
+  const [value, setValue] = useState(defaultValue);
+
+  const toggleValue = (nextValue: string) => {
+    const updatedValue = value === nextValue ? "" : nextValue;
+    setValue(updatedValue);
+    onValueChange?.(updatedValue);
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-cyan-50">
-      {/* HERO CỰC ĐẸP VỚI HIỆU ỨNG 3D */}
-      <section className="relative overflow-hidden bg-gradient-to-br from-[#0066FF] via-[#0088FF] to-[#00D4FF] text-white py-32">
-        {/* Animated gradient waves */}
-        <div className="absolute inset-0">
-          <motion.div
-            className="absolute inset-0 bg-gradient-to-r from-cyan-400/20 via-blue-500/20 to-sky-400/20"
-            animate={{
-              backgroundPosition: ["0% 0%", "100% 100%"],
-            }}
-            transition={{
-              duration: 15,
-              repeat: Infinity,
-              repeatType: "reverse",
-            }}
-            style={{ backgroundSize: "400% 400%" }}
-          />
-        </div>
+    <AccordionContext.Provider value={{ value, toggleValue }}>
+      <div className={className}>{children}</div>
+    </AccordionContext.Provider>
+  );
+};
 
-        {/* Multiple floating orbs */}
-        <div className="absolute inset-0 overflow-hidden">
-          {[...Array(8)].map((_, i) => (
-            <motion.div
-              key={i}
-              className="absolute rounded-full"
-              style={{
-                width: Math.random() * 300 + 100,
-                height: Math.random() * 300 + 100,
-                background: `radial-gradient(circle, ${
-                  i % 2 === 0
-                    ? "rgba(255, 255, 255, 0.1)"
-                    : "rgba(0, 212, 255, 0.15)"
-                })`,
-                filter: "blur(40px)",
-              }}
-              animate={{
-                x: [
-                  Math.random() * 100 - 50,
-                  Math.random() * 100 + 50,
-                  Math.random() * 100 - 50,
-                ],
-                y: [
-                  Math.random() * 100 - 50,
-                  Math.random() * 100 + 50,
-                  Math.random() * 100 - 50,
-                ],
-                scale: [1, 1.2, 1],
-                opacity: [0.3, 0.6, 0.3],
-              }}
-              transition={{
-                duration: Math.random() * 10 + 10,
-                repeat: Infinity,
-                ease: "easeInOut",
-              }}
-              initial={{
-                x:
-                  Math.random() *
-                  (typeof window !== "undefined" ? window.innerWidth : 1200),
-                y: Math.random() * 600,
-              }}
-            />
-          ))}
-        </div>
+const AccordionItem = ({
+  children,
+  className,
+  value,
+}: {
+  children: React.ReactNode;
+  className?: string;
+  value: string;
+}) => (
+  <AccordionItemContext.Provider value={value}>
+    <div className={cn("border-b", className)}>{children}</div>
+  </AccordionItemContext.Provider>
+);
 
-        {/* Particle rain */}
-        <div className="absolute inset-0 pointer-events-none">
-          {[...Array(50)].map((_, i) => (
-            <motion.div
-              key={i}
-              className="absolute w-1 h-1 bg-white rounded-full"
-              initial={{
-                x:
-                  Math.random() *
-                  (typeof window !== "undefined" ? window.innerWidth : 1200),
-                y: -20,
-                opacity: Math.random() * 0.5 + 0.3,
-              }}
-              animate={{
-                y: 700,
-                opacity: 0,
-              }}
-              transition={{
-                duration: Math.random() * 3 + 2,
-                repeat: Infinity,
-                delay: Math.random() * 5,
-                ease: "linear",
-              }}
-            />
-          ))}
-        </div>
+const AccordionTrigger = ({
+  children,
+  className,
+}: {
+  children: React.ReactNode;
+  className?: string;
+}) => {
+  const accordion = React.useContext(AccordionContext);
+  const itemValue = React.useContext(AccordionItemContext);
+  const isOpen = accordion?.value === itemValue;
 
-        {/* Geometric shapes */}
-        <motion.div
-          className="absolute top-20 left-10"
-          animate={{
-            rotate: [0, 360],
-            scale: [1, 1.1, 1],
-          }}
-          transition={{
-            duration: 20,
-            repeat: Infinity,
-            ease: "linear",
-          }}
-        >
-          <div
-            className="w-32 h-32 border-4 border-white/20 rounded-3xl"
-            style={{ transform: "rotate(45deg)" }}
-          />
-        </motion.div>
+  return (
+    <div className="flex">
+      <button
+        type="button"
+        className={cn(
+          "flex flex-1 items-center justify-between py-4 text-sm font-medium transition-all hover:underline text-left [&[aria-expanded=true]>svg]:rotate-180",
+          className,
+        )}
+        aria-expanded={isOpen}
+        onClick={() => {
+          if (itemValue) accordion?.toggleValue(itemValue);
+        }}
+      >
+        {children}
+        <ChevronDownIcon className="h-4 w-4 shrink-0 text-muted-foreground transition-transform duration-200" />
+      </button>
+    </div>
+  );
+};
 
-        <motion.div
-          className="absolute bottom-20 right-10"
-          animate={{
-            rotate: [360, 0],
-            y: [0, -20, 0],
-          }}
-          transition={{
-            duration: 15,
-            repeat: Infinity,
-            ease: "easeInOut",
-          }}
-        >
-          <div className="w-24 h-24 border-4 border-cyan-300/30 rounded-full" />
-        </motion.div>
+const AccordionContent = ({
+  children,
+  className,
+}: {
+  children: React.ReactNode;
+  className?: string;
+}) => {
+  const accordion = React.useContext(AccordionContext);
+  const itemValue = React.useContext(AccordionItemContext);
+  const isOpen = accordion?.value === itemValue;
 
-        <motion.div
-          className="absolute top-1/3 right-1/4"
-          animate={{
-            scale: [1, 1.5, 1],
-            rotate: [0, 180, 360],
-            opacity: [0.2, 0.4, 0.2],
-          }}
-          transition={{
-            duration: 12,
-            repeat: Infinity,
-            ease: "easeInOut",
-          }}
-        >
-          <Star className="w-16 h-16 text-cyan-200/40" />
-        </motion.div>
+  return (
+    <div className={cn("overflow-hidden text-sm", className)} hidden={!isOpen}>
+      {children}
+    </div>
+  );
+};
 
-        <motion.div
-          className="absolute bottom-1/3 left-1/4"
-          animate={{
-            rotate: [0, -360],
-            scale: [1, 1.3, 1],
-          }}
-          transition={{
-            duration: 18,
-            repeat: Infinity,
-            ease: "linear",
-          }}
-        >
-          <Heart className="w-20 h-20 text-sky-200/30" />
-        </motion.div>
+type BadgeProps = React.HTMLAttributes<HTMLDivElement> & {
+  variant?: BadgeVariant;
+};
 
-        {/* Glowing lines */}
-        <svg
-          className="absolute inset-0 w-full h-full"
-          style={{ mixBlendMode: "overlay" }}
-        >
-          <defs>
-            <linearGradient id="gradient1" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stopColor="rgba(255,255,255,0.2)" />
-              <stop offset="100%" stopColor="rgba(0,212,255,0.3)" />
-            </linearGradient>
-          </defs>
-          {[...Array(5)].map((_, i) => (
-            <motion.line
-              key={i}
-              x1={`${i * 20}%`}
-              y1="0%"
-              x2={`${(i + 1) * 20}%`}
-              y2="100%"
-              stroke="url(#gradient1)"
-              strokeWidth="2"
-              initial={{ pathLength: 0, opacity: 0 }}
-              animate={{
-                pathLength: [0, 1, 0],
-                opacity: [0, 0.5, 0],
-              }}
-              transition={{
-                duration: 4,
-                repeat: Infinity,
-                delay: i * 0.5,
-                ease: "easeInOut",
-              }}
-            />
-          ))}
-        </svg>
+function Badge({ className, variant, ...props }: Readonly<BadgeProps>) {
+  return (
+    <div className={cn(badgeVariants({ variant }), className)} {...props} />
+  );
+}
 
-        <div className="container mx-auto px-6 max-w-7xl relative z-10 text-center">
-          <motion.div
-            initial={{ opacity: 0, y: 30 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.9 }}
-          >
-            {/* Badge với animation */}
-            <motion.div
-              initial={{ opacity: 0, scale: 0.8 }}
-              animate={{ opacity: 1, scale: 1 }}
-              transition={{ delay: 0.3, type: "spring", stiffness: 200 }}
-              className="inline-flex items-center gap-3 bg-white/10 backdrop-blur-xl border border-white/20 rounded-full px-8 py-4 mb-8"
-            >
-              <motion.div
-                animate={{ rotate: 360 }}
-                transition={{ duration: 3, repeat: Infinity, ease: "linear" }}
-              >
-                <Sparkles className="w-6 h-6 text-yellow-300" />
-              </motion.div>
-              <span className="text-base font-bold">
-                Đội ngũ hỗ trợ tận tâm nhất Việt Nam
-              </span>
-              <motion.div
-                animate={{ rotate: -360 }}
-                transition={{ duration: 3, repeat: Infinity, ease: "linear" }}
-              >
-                <Award className="w-6 h-6 text-cyan-300" />
-              </motion.div>
-            </motion.div>
+interface ButtonProps
+  extends React.ButtonHTMLAttributes<HTMLButtonElement> {
+  variant?: ButtonVariant;
+  size?: ButtonSize;
+}
 
-            <motion.h1
-              className="text-5xl md:text-7xl font-black mb-8 leading-tight"
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.5 }}
-            >
-              <span className="inline-block bg-clip-text text-transparent bg-gradient-to-r from-white via-cyan-100 to-white drop-shadow-2xl">
-                Chúng tôi luôn ở đây
-              </span>
-              <br />
-              <motion.span
-                className="inline-block"
-                animate={{
-                  textShadow: [
-                    "0 0 20px rgba(255,255,255,0.5)",
-                    "0 0 40px rgba(0,212,255,0.8)",
-                    "0 0 20px rgba(255,255,255,0.5)",
-                  ],
-                }}
-                transition={{ duration: 2, repeat: Infinity }}
-              >
-                để giúp bạn
-              </motion.span>
-            </motion.h1>
+const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
+  ({ className, variant, size, ...props }, ref) => (
+    <button
+      className={cn(buttonVariants({ variant, size, className }))}
+      ref={ref}
+      {...props}
+    />
+  ),
+);
+Button.displayName = "Button";
 
-            <motion.p
-              className="text-xl md:text-2xl font-light opacity-95 max-w-3xl mx-auto mb-8"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={{ delay: 0.7 }}
-            >
-              Đội ngũ hỗ trợ MeMe hoạt động 24/7 — phản hồi trung bình trong{" "}
-              <motion.strong
-                className="inline-block"
-                animate={{ scale: [1, 1.1, 1] }}
-                transition={{ duration: 2, repeat: Infinity }}
-              >
-                3 phút
-              </motion.strong>
-            </motion.p>
+const Card = React.forwardRef<
+  HTMLDivElement,
+  React.HTMLAttributes<HTMLDivElement>
+>(({ className, ...props }, ref) => (
+  <div
+    ref={ref}
+    className={cn(
+      "rounded-xl border bg-card text-card-foreground shadow",
+      className,
+    )}
+    {...props}
+  />
+));
+Card.displayName = "Card";
 
-            {/* Floating stats cards */}
-            <motion.div
-              className="flex flex-wrap items-center justify-center gap-6 mt-12"
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.9 }}
-            >
-              {[
-                {
-                  icon: Clock,
-                  text: "Phản hồi <3 phút",
-                  color: "from-cyan-400 to-blue-500",
-                },
-                {
-                  icon: Users,
-                  text: "50K+ Hài lòng",
-                  color: "from-blue-400 to-cyan-500",
-                },
-                {
-                  icon: MessageCircle,
-                  text: "24/7 Hỗ trợ",
-                  color: "from-sky-400 to-blue-600",
-                },
-              ].map((item, i) => (
-                <motion.div
-                  key={i}
-                  className={`flex items-center gap-3 bg-gradient-to-r ${item.color} px-6 py-4 rounded-2xl shadow-2xl`}
-                  whileHover={{ scale: 1.05, y: -5 }}
-                  animate={{
-                    y: [0, -10, 0],
-                  }}
-                  transition={{
-                    y: {
-                      duration: 3,
-                      repeat: Infinity,
-                      delay: i * 0.2,
-                      ease: "easeInOut",
-                    },
-                  }}
-                >
-                  <item.icon className="w-5 h-5" />
-                  <span className="font-bold text-sm">{item.text}</span>
-                </motion.div>
-              ))}
-            </motion.div>
-          </motion.div>
-        </div>
+const CardHeader = React.forwardRef<
+  HTMLDivElement,
+  React.HTMLAttributes<HTMLDivElement>
+>(({ className, ...props }, ref) => (
+  <div
+    ref={ref}
+    className={cn("flex flex-col space-y-1.5 p-6", className)}
+    {...props}
+  />
+));
+CardHeader.displayName = "CardHeader";
 
-        {/* Animated bottom wave */}
-        <div className="absolute bottom-0 left-0 right-0">
-          <svg
-            viewBox="0 0 1440 120"
-            fill="none"
-            xmlns="http://www.w3.org/2000/svg"
-            className="w-full"
-          >
-            <motion.path
-              d="M0 120L60 105C120 90 240 60 360 45C480 30 600 30 720 37.5C840 45 960 60 1080 67.5C1200 75 1320 75 1380 75L1440 75V120H1380C1320 120 1200 120 1080 120C960 120 840 120 720 120C600 120 480 120 360 120C240 120 120 120 60 120H0Z"
-              fill="white"
-              fillOpacity="0.15"
-              initial={{ pathLength: 0 }}
-              animate={{ pathLength: 1 }}
-              transition={{ duration: 2, ease: "easeInOut" }}
-            />
-          </svg>
-        </div>
-      </section>
+const CardTitle = React.forwardRef<
+  HTMLDivElement,
+  React.HTMLAttributes<HTMLDivElement>
+>(({ className, ...props }, ref) => (
+  <div
+    ref={ref}
+    className={cn("font-semibold leading-none tracking-tight", className)}
+    {...props}
+  />
+));
+CardTitle.displayName = "CardTitle";
 
-      {/* MAIN CONTENT – 2 CỘT ĐẸP */}
-      <section className="py-20 px-6 -mt-10 relative z-20">
-        <div className="container mx-auto max-w-7xl">
-          <div className="grid lg:grid-cols-2 gap-12">
-            {/* THÔNG TIN LIÊN HỆ */}
-            <motion.div
-              initial={{ opacity: 0, x: -50 }}
-              whileInView={{ opacity: 1, x: 0 }}
-              transition={{ duration: 0.8 }}
-              className="space-y-10"
-            >
-              <div className="bg-white rounded-3xl shadow-2xl p-10 border border-cyan-100">
-                <h2 className="text-4xl font-black mb-10 bg-gradient-to-r from-[#0055FF] to-[#00D4FF] bg-clip-text text-transparent">
-                  Liên hệ nhanh
-                </h2>
+const CardDescription = React.forwardRef<
+  HTMLDivElement,
+  React.HTMLAttributes<HTMLDivElement>
+>(({ className, ...props }, ref) => (
+  <div
+    ref={ref}
+    className={cn("text-sm text-muted-foreground", className)}
+    {...props}
+  />
+));
+CardDescription.displayName = "CardDescription";
 
-                <div className="space-y-8">
-                  <motion.div
-                    className="flex items-start gap-6"
-                    whileHover={{ x: 10 }}
-                    transition={{ type: "spring", stiffness: 300 }}
-                  >
-                    <div className="w-14 h-14 bg-gradient-to-br from-[#0055FF] to-[#00D4FF] rounded-2xl flex items-center justify-center shadow-lg">
-                      <Mail className="w-7 h-7 text-white" />
-                    </div>
-                    <div>
-                      <h3 className="text-xl font-bold mb-2">Email hỗ trợ</h3>
-                      <p className="text-gray-600 text-lg">support@meme.app</p>
-                      <p className="text-sm text-gray-500 mt-1">
-                        Phản hồi trong vòng 30 phút
-                      </p>
-                    </div>
-                  </motion.div>
+const CardContent = React.forwardRef<
+  HTMLDivElement,
+  React.HTMLAttributes<HTMLDivElement>
+>(({ className, ...props }, ref) => (
+  <div ref={ref} className={cn("p-6 pt-0", className)} {...props} />
+));
+CardContent.displayName = "CardContent";
 
-                  <motion.div
-                    className="flex items-start gap-6"
-                    whileHover={{ x: 10 }}
-                    transition={{ type: "spring", stiffness: 300 }}
-                  >
-                    <div className="w-14 h-14 bg-gradient-to-br from-[#0055FF] to-[#00D4FF] rounded-2xl flex items-center justify-center shadow-lg">
-                      <Phone className="w-7 h-7 text-white" />
-                    </div>
-                    <div>
-                      <h3 className="text-xl font-bold mb-2">
-                        Hotline miễn phí
-                      </h3>
-                      <p className="text-gray-600 text-lg">1800-888-999</p>
-                      <p className="text-sm text-gray-500 mt-1">
-                        8h00 - 22h00, kể cả cuối tuần
-                      </p>
-                    </div>
-                  </motion.div>
+const Input = React.forwardRef<HTMLInputElement, React.ComponentProps<"input">>(
+  ({ className, type, ...props }, ref) => (
+    <input
+      type={type}
+      className={cn(
+        "flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-base shadow-sm transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 md:text-sm",
+        className,
+      )}
+      ref={ref}
+      {...props}
+    />
+  ),
+);
+Input.displayName = "Input";
 
-                  <motion.div
-                    className="flex items-start gap-6"
-                    whileHover={{ x: 10 }}
-                    transition={{ type: "spring", stiffness: 300 }}
-                  >
-                    <div className="w-14 h-14 bg-gradient-to-br from-[#0055FF] to-[#00D4FF] rounded-2xl flex items-center justify-center shadow-lg">
-                      <MessageCircle className="w-7 h-7 text-white" />
-                    </div>
-                    <div>
-                      <h3 className="text-xl font-bold mb-2">Chat trực tiếp</h3>
-                      <p className="text-gray-600 text-lg">
-                        Facebook Messenger • Zalo
-                      </p>
-                      <div className="flex gap-4 mt-3">
-                        <motion.a
-                          href="https://m.me/memeapp"
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="px-6 py-3 bg-blue-600 text-white rounded-full font-bold"
-                          whileHover={{ scale: 1.05 }}
-                          whileTap={{ scale: 0.95 }}
-                        >
-                          Messenger
-                        </motion.a>
-                        <motion.a
-                          href="https://zalo.me/0909888999"
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="px-6 py-3 bg-cyan-500 text-white rounded-full font-bold"
-                          whileHover={{ scale: 1.05 }}
-                          whileTap={{ scale: 0.95 }}
-                        >
-                          Zalo
-                        </motion.a>
-                      </div>
-                    </div>
-                  </motion.div>
+const Textarea = React.forwardRef<
+  HTMLTextAreaElement,
+  React.ComponentProps<"textarea">
+>(({ className, ...props }, ref) => (
+  <textarea
+    className={cn(
+      "flex min-h-[60px] w-full rounded-md border border-input bg-transparent px-3 py-2 text-base shadow-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 md:text-sm",
+      className,
+    )}
+    ref={ref}
+    {...props}
+  />
+));
+Textarea.displayName = "Textarea";
 
-                  <motion.div
-                    className="flex items-start gap-6"
-                    whileHover={{ x: 10 }}
-                    transition={{ type: "spring", stiffness: 300 }}
-                  >
-                    <div className="w-14 h-14 bg-gradient-to-br from-[#0055FF] to-[#00D4FF] rounded-2xl flex items-center justify-center shadow-lg">
-                      <MapPin className="w-7 h-7 text-white" />
-                    </div>
-                    <div>
-                      <h3 className="text-xl font-bold mb-2">Trụ sở chính</h3>
-                      <p className="text-gray-600 text-lg">
-                        Tầng 15, Tòa nhà Viettel Complex
-                        <br />
-                        285 Cách Mạng Tháng Tám, Quận 10, TP.HCM
-                      </p>
-                    </div>
-                  </motion.div>
-                </div>
-              </div>
+const quickSolutions = [
+  {
+    title: "Đồng bộ giữa điện thoại và Web bị trễ",
+    description:
+      "Kéo xuống ở màn hình chính để ép đồng bộ tức thì, hoặc vào Cài đặt → Đồng bộ E2EE → Làm mới phiên. Nếu mất mạng, giao dịch vẫn được lưu offline tới 30 ngày.",
+  },
+  {
+    title: "Đổi điện thoại hoặc quên mã PIN ứng dụng",
+    description: "",
+  },
+  {
+    title: "Chuyển tiền giữa 2 ví bị tính vào chi tiêu",
+    description: "",
+  },
+  {
+    title: "Xuất sao kê hoặc xóa toàn bộ dữ liệu",
+    description: "",
+  },
+];
 
-              {/* BẢN ĐỒ NHỎ */}
-              <motion.div
-                initial={{ opacity: 0, y: 40 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                className="bg-white rounded-3xl shadow-2xl overflow-hidden border border-cyan-100"
-              >
-                <iframe
-                  src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3919.447446125711!2d106.667883!3d10.786383!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x31752f38f9436cf3%3A0x3e0a3e3e3e3e3e3e!2sViettel%20Complex!5e0!3m2!1svi!2s!4v1730000000000"
-                  width="100%"
-                  height="300"
-                  style={{ border: 0 }}
-                  allowFullScreen
-                  loading="lazy"
-                  referrerPolicy="no-referrer-when-downgrade"
-                  className="rounded-3xl"
-                ></iframe>
-              </motion.div>
-            </motion.div>
+const contactChannels = [
+  {
+    badge: "Trực tuyến",
+    badgeClass: "border-emerald-200 bg-emerald-50 text-emerald-700",
+    icon: MessageCircle,
+    iconClass: "bg-sky-100 text-sky-600",
+    title: "Live Chat 24/7",
+    description: (
+      <>
+        Hỗ trợ lỗi đồng bộ ví,
+        <br />
+        hướng dẫn ghi chép nhanh
+        <br />
+        và cài đặt ngân sách.
+      </>
+    ),
+    detail: "Phản hồi TB: < 5 phút",
+    action: "Mở hộp chat ngay",
+    featured: true,
+  },
+  {
+    badge: "Tài khoản & Hóa đơn",
+    badgeClass: "border-sky-200 bg-sky-50 text-sky-700",
+    icon: Mail,
+    iconClass: "bg-blue-100 text-blue-600",
+    title: "Email Chuyên viên",
+    description: (
+      <>
+        Giải đáp gói Meme Pro,
+        <br />
+        xuất hóa đơn VAT và yêu
+        <br />
+        cầu khôi phục tài khoản.
+      </>
+    ),
+    detail: "hotro@meme.vn",
+    action: "Gửi thư hỗ trợ",
+  },
+  {
+    badge: "Ưu tiên cao",
+    badgeClass: "border-amber-200 bg-amber-50 text-amber-800",
+    icon: ShieldAlert,
+    iconClass: "bg-amber-100 text-amber-600",
+    title: "Khẩn cấp Bảo mật",
+    description: (
+      <>
+        Khóa phiên đăng nhập
+        <br />
+        từ xa khi mất điện thoại
+        <br />
+        hoặc phát hiện truy cập lạ.
+      </>
+    ),
+    detail: "Xử lý trong < 10 phút",
+    action: "Xem quy trình khóa",
+    detailClass: "text-amber-800",
+  },
+  {
+    badge: "Đối tác B2B",
+    badgeClass: "border-sky-200 bg-sky-50 text-sky-700",
+    icon: BriefcaseBusiness,
+    iconClass: "bg-indigo-100 text-indigo-600",
+    title: "Hợp tác B2B",
+    description: (
+      <>
+        Kết nối API ngân hàng,
+        <br />
+        gói phúc lợi doanh nghiệp
+        <br />
+        và hợp tác nội dung.
+      </>
+    ),
+    detail: "hotro@meme.vn",
+    action: "Liên hệ hợp tác",
+  },
+];
 
-            {/* FORM GỬI TIN NHẮN – SIÊU ĐẸP */}
-            <motion.div
-              initial={{ opacity: 0, x: 50 }}
-              whileInView={{ opacity: 1, x: 0 }}
-              transition={{ duration: 0.8 }}
-              className="relative"
-            >
-              <div className="bg-white rounded-3xl shadow-2xl p-10 lg:p-12 border border-cyan-100">
-                <h2 className="text-4xl font-black mb-8 bg-gradient-to-r from-[#0055FF] to-[#00D4FF] bg-clip-text text-transparent">
-                  Gửi tin nhắn cho chúng tôi
-                </h2>
+const securityRules = [
+  {
+    icon: LockKeyhole,
+    iconClass: "bg-sky-100 text-sky-600",
+    title: "Không hỏi mật khẩu",
+    description: (
+      <>
+        Nhân viên Meme không bao giờ
+        <br />
+        yêu cầu mật khẩu đăng nhập
+        <br />
+        hoặc mã PIN ứng dụng của bạn.
+      </>
+    ),
+  },
+  {
+    icon: Smartphone,
+    iconClass: "bg-amber-100 text-amber-600",
+    title: "Không hỏi mã OTP",
+    description: (
+      <>
+        Tuyệt đối không cung cấp mã
+        <br />
+        OTP ngân hàng, số thẻ CVV hay
+        <br />
+        mã xác thực 2FA qua chat hoặc
+        <br />
+        email.
+      </>
+    ),
+  },
+  {
+    icon: KeyRound,
+    iconClass: "bg-emerald-100 text-emerald-600",
+    title: "Không xin khóa E2EE",
+    description: (
+      <>
+        Khóa giải mã cá nhân chỉ lưu
+        <br />
+        trên thiết bị của bạn; chỉ liên hệ
+        <br />
+        qua tên miền chính thức <strong className="font-bold">meme.vn</strong>.
+      </>
+    ),
+  },
+];
 
-                {submitted ? (
-                  <motion.div
-                    initial={{ scale: 0.9, opacity: 0 }}
-                    animate={{ scale: 1, opacity: 1 }}
-                    className="text-center py-16"
-                  >
-                    <motion.div
-                      animate={{ scale: [1, 1.2, 1] }}
-                      transition={{ duration: 0.5 }}
-                    >
-                      <CheckCircle className="w-24 h-24 text-green-500 mx-auto mb-6" />
-                    </motion.div>
-                    <h3 className="text-3xl font-black mb-4">
-                      Gửi thành công!
-                    </h3>
-                    <p className="text-xl text-gray-600">
-                      Cảm ơn bạn. Chúng tôi sẽ phản hồi trong vòng 30 phút tới
-                    </p>
-                  </motion.div>
-                ) : (
-                  <form onSubmit={handleSubmit} className="space-y-7">
-                    <div className="grid md:grid-cols-2 gap-6">
-                      <div>
-                        <label className="block text-lg font-bold mb-2">
-                          Họ và tên *
-                        </label>
-                        <input
-                          type="text"
-                          required
-                          value={formData.name}
-                          onChange={(e) =>
-                            setFormData({ ...formData, name: e.target.value })
-                          }
-                          className="w-full px-6 py-4 rounded-2xl border border-gray-200 focus:border-[#0055FF] focus:ring-2 focus:ring-[#0055FF]/20 transition-all text-lg"
-                          placeholder="Nguyễn Văn A"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-lg font-bold mb-2">
-                          Email *
-                        </label>
-                        <input
-                          type="email"
-                          required
-                          value={formData.email}
-                          onChange={(e) =>
-                            setFormData({ ...formData, email: e.target.value })
-                          }
-                          className="w-full px-6 py-4 rounded-2xl border border-gray-200 focus:border-[#0055FF] focus:ring-[#0055FF]/20 transition-all text-lg"
-                          placeholder="you@email.com"
-                        />
-                      </div>
-                    </div>
+const FieldLabel = ({
+  children,
+  required = false,
+}: {
+  children: React.ReactNode;
+  required?: boolean;
+}) => (
+  <label className="text-xs font-bold leading-4 text-slate-900">
+    {children} {required && <span className="text-rose-700">*</span>}
+  </label>
+);
 
-                    <div>
-                      <label className="block text-lg font-bold mb-2">
-                        Số điện thoại
-                      </label>
-                      <input
-                        type="tel"
-                        value={formData.phone}
-                        onChange={(e) =>
-                          setFormData({ ...formData, phone: e.target.value })
-                        }
-                        className="w-full px-6 py-4 rounded-2xl border border-gray-200 focus:border-[#0055FF] focus:ring-[#0055FF]/20 transition-all text-lg"
-                        placeholder="090x xxx xxx"
-                      />
-                    </div>
+const SupportForm = () => {
+  const [senderName, setSenderName] = useState("");
+  const [senderEmail, setSenderEmail] = useState("");
+  const [category, setCategory] = useState("Hỗ trợ đồng bộ & sử dụng");
+  const [deviceInfo, setDeviceInfo] = useState("Trình duyệt Web / Mobile");
+  const [message, setMessage] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [submitted, setSubmitted] = useState(false);
 
-                    <div>
-                      <label className="block text-lg font-bold mb-2">
-                        Chủ đề
-                      </label>
-                      <select
-                        value={formData.subject}
-                        onChange={(e) =>
-                          setFormData({ ...formData, subject: e.target.value })
-                        }
-                        className="w-full px-6 py-4 rounded-2xl border border-gray-200 focus:border-[#0055FF] focus:ring-[#0055FF]/20 transition-all text-lg"
-                      >
-                        <option value="">Chọn chủ đề...</option>
-                        <option>Hỏi về tính năng</option>
-                        <option>Báo lỗi phần mềm</option>
-                        <option>Đề xuất cải tiến</option>
-                        <option>Hợp tác kinh doanh</option>
-                        <option>Khác</option>
-                      </select>
-                    </div>
+  const handleSubmit = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!senderName.trim() || !senderEmail.trim() || !message.trim()) {
+      toast.error("Vui lòng nhập đầy đủ họ tên, email và nội dung mô tả.");
+      return;
+    }
+    setSubmitting(true);
+    try {
+      await submitPublicFeedback({
+        senderName: senderName.trim(),
+        senderEmail: senderEmail.trim(),
+        category,
+        subject: category,
+        deviceInfo: deviceInfo.trim(),
+        message: message.trim(),
+      });
+      setSubmitted(true);
+      toast.success("Đã gửi yêu cầu hỗ trợ! Quản trị viên sẽ phản hồi qua Gmail của bạn.");
+      setMessage("");
+    } catch (err: unknown) {
+      const msg =
+        (err as { response?: { data?: { message?: string } } })?.response?.data?.message ||
+        "Không thể gửi yêu cầu hỗ trợ. Vui lòng thử lại.";
+      toast.error(msg);
+    } finally {
+      setSubmitting(false);
+    }
+  };
 
-                    <div>
-                      <label className="block text-lg font-bold mb-2">
-                        Nội dung chi tiết *
-                      </label>
-                      <textarea
-                        required
-                        rows={6}
-                        value={formData.message}
-                        onChange={(e) =>
-                          setFormData({ ...formData, message: e.target.value })
-                        }
-                        className="w-full px-6 py-4 rounded-2xl border border-gray-200 focus:border-[#0055FF] focus:ring-[#0055FF]/20 transition-all text-lg resize-none"
-                        placeholder="Hãy mô tả chi tiết vấn đề hoặc câu hỏi của bạn..."
-                      />
-                    </div>
-
-                    <motion.button
-                      type="submit"
-                      disabled={loading}
-                      className="w-full py-6 bg-gradient-to-r from-[#0055FF] to-[#00D4FF] text-white font-black text-xl rounded-2xl shadow-2xl flex items-center justify-center gap-4 disabled:opacity-70"
-                      whileHover={{
-                        scale: 1.02,
-                        boxShadow: "0 20px 40px rgba(0,85,255,0.4)",
-                      }}
-                      whileTap={{ scale: 0.98 }}
-                    >
-                      {loading ? (
-                        <>Đang gửi...</>
-                      ) : (
-                        <>
-                          Gửi tin nhắn ngay
-                          <Send className="w-6 h-6" />
-                        </>
-                      )}
-                    </motion.button>
-                  </form>
-                )}
-              </div>
-            </motion.div>
+  return (
+    <Card className="rounded-[32px] border-[#bae6fdcc] bg-white shadow-none">
+      <CardContent className="flex flex-col gap-6 p-6 sm:p-8">
+        <div className="flex flex-col gap-3 border-b border-sky-100 pb-5">
+          <div>
+            <h1 className="font-['Mulish',Helvetica] text-2xl sm:text-[32px] font-bold leading-tight sm:leading-10 text-slate-900">
+              Biểu mẫu gửi yêu cầu hỗ trợ
+            </h1>
+            <p className="font-['Instrument_Sans',Helvetica] text-sm sm:text-[15px] leading-6 text-slate-600 mt-1">
+              Điền thông tin bên dưới, quản trị viên sẽ tiếp nhận và gửi phản hồi trực tiếp về Gmail của bạn.
+            </p>
           </div>
+          <Badge className="w-fit gap-1.5 rounded-full border border-sky-200 bg-sky-50 px-3 py-1 text-xs font-bold text-[#007bff] hover:bg-sky-50">
+            <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
+            Mã hóa TLS 1.3
+          </Badge>
         </div>
-      </section>
-
-      {/* CTA CUỐI TRANG */}
-      <section className="py-20 bg-gradient-to-br from-[#0055FF] to-[#00D4FF] text-white relative overflow-hidden">
-        <div className="absolute inset-0">
-          {[...Array(20)].map((_, i) => (
-            <motion.div
-              key={i}
-              className="absolute w-2 h-2 bg-white rounded-full"
-              animate={{
-                y: ["0%", "100%"],
-                opacity: [0, 1, 0],
-              }}
-              transition={{
-                duration: Math.random() * 3 + 2,
-                repeat: Infinity,
-                delay: Math.random() * 2,
-              }}
-              style={{
-                left: `${Math.random() * 100}%`,
-                top: "-20px",
-              }}
+        <form className="flex flex-col gap-5" onSubmit={handleSubmit}>
+          <div className="flex flex-col gap-5 md:flex-row">
+            <div className="flex flex-1 flex-col gap-1.5">
+              <FieldLabel required>Họ và tên</FieldLabel>
+              <Input
+                value={senderName}
+                onChange={(e) => setSenderName(e.target.value)}
+                placeholder="Nhập họ tên của bạn"
+                required
+                className="h-auto rounded-[15px] border-sky-200 bg-[#f0f9ff66] px-4 py-3 text-[15px] text-slate-900 shadow-none focus-visible:ring-sky-300"
+              />
+            </div>
+            <div className="flex flex-1 flex-col gap-1.5">
+              <FieldLabel required>Email nhận phản hồi (Gmail)</FieldLabel>
+              <Input
+                type="email"
+                value={senderEmail}
+                onChange={(e) => setSenderEmail(e.target.value)}
+                placeholder="example@gmail.com"
+                required
+                className="h-auto rounded-[15px] border-sky-200 bg-[#f0f9ff66] px-4 py-3 text-[15px] text-slate-900 shadow-none focus-visible:ring-sky-300"
+              />
+            </div>
+          </div>
+          <div className="flex flex-col gap-5 md:flex-row">
+            <div className="flex flex-1 flex-col gap-1.5">
+              <FieldLabel>Phân loại vấn đề</FieldLabel>
+              <select
+                value={category}
+                onChange={(e) => setCategory(e.target.value)}
+                className="h-auto rounded-[15px] border border-sky-200 bg-[#f0f9ff66] px-4 py-3 text-[15px] text-slate-900 focus:outline-none focus:ring-1 focus:ring-sky-300"
+              >
+                <option value="Hỗ trợ đồng bộ & sử dụng">Hỗ trợ đồng bộ &amp; sử dụng</option>
+                <option value="Lỗi tài khoản & đăng nhập">Lỗi tài khoản &amp; đăng nhập</option>
+                <option value="Góp ý tính năng mới">Góp ý tính năng mới</option>
+                <option value="Hợp tác / Gói dịch vụ">Hợp tác / Gói dịch vụ</option>
+                <option value="Khác">Khác</option>
+              </select>
+            </div>
+            <div className="flex flex-1 flex-col gap-1.5">
+              <FieldLabel>Thiết bị đang sử dụng</FieldLabel>
+              <Input
+                value={deviceInfo}
+                onChange={(e) => setDeviceInfo(e.target.value)}
+                placeholder="VD: iPhone, Android, Chrome Windows..."
+                className="h-auto rounded-[15px] border-sky-200 bg-[#f0f9ff66] px-4 py-3 text-[15px] text-slate-900 shadow-none focus-visible:ring-sky-300"
+              />
+            </div>
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <FieldLabel required>Mô tả chi tiết</FieldLabel>
+            <Textarea
+              value={message}
+              onChange={(e) => setMessage(e.target.value)}
+              placeholder="Mô tả ngắn gọn vấn đề bạn gặp phải hoặc câu hỏi muốn gửi tới quản trị viên (không nhập mật khẩu hay mã OTP)..."
+              required
+              className="min-h-[120px] resize-none rounded-[12px] border-sky-200 bg-[#f0f9ff66] px-4 py-3 text-[15px] leading-6 text-slate-800 shadow-none focus-visible:ring-sky-300"
             />
-          ))}
-        </div>
+          </div>
+          <div className="flex flex-col items-start justify-between gap-4 pt-2 sm:flex-row sm:items-center">
+            <span className="inline-flex items-center gap-1.5 text-[13px] font-medium leading-4 text-slate-600">
+              <Clock3 className="h-4 w-4 text-sky-500" aria-hidden="true" />
+              Phản hồi sẽ được gửi về Gmail của bạn
+            </span>
+            <Button
+              type="submit"
+              disabled={submitting}
+              className="w-full sm:w-auto h-auto gap-2 rounded-[15px] bg-sky-500 px-7 py-3.5 text-sm font-semibold tracking-[0.2px] text-white shadow-[0px_4px_6px_-4px_#38bdf84c,0px_10px_15px_-3px_#38bdf84c] hover:bg-sky-600"
+            >
+              {submitting ? "Đang gửi..." : "Gửi yêu cầu hỗ trợ"}
+              <Send className="h-4 w-4" aria-hidden="true" />
+            </Button>
+          </div>
+          {submitted && (
+            <div
+              className="rounded-xl border border-emerald-200 bg-emerald-50 p-3.5 text-sm font-medium text-emerald-700"
+              role="status"
+            >
+              Yêu cầu hỗ trợ đã được ghi nhận và chuyển tới Quản trị viên. Kết quả phản hồi sẽ được gửi về email <strong>{senderEmail || "của bạn"}</strong>.
+            </div>
+          )}
+        </form>
+      </CardContent>
+    </Card>
+  );
+};
 
-        <div className="container mx-auto px-6 text-center relative z-10">
-          <motion.h2
-            className="text-4xl md:text-5xl font-black mb-6"
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-          >
-            Bạn muốn nói chuyện trực tiếp?
-          </motion.h2>
-          <motion.p
-            className="text-xl opacity-90 mb-10"
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.2 }}
-          >
-            Gọi ngay hotline <strong>1800-888-999</strong> — chúng tôi nghe máy
-            trong vòng 5 giây
-          </motion.p>
-          <motion.a
-            href="tel:1800888999"
-            className="inline-flex items-center gap-4 px-12 py-6 bg-white text-[#0055FF] font-black text-2xl rounded-full shadow-2xl"
-            whileHover={{ scale: 1.1, rotate: [0, -5, 5, 0] }}
-            whileTap={{ scale: 0.95 }}
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.4 }}
-          >
-            <Phone className="w-8 h-8" />
-            Gọi ngay miễn phí
-          </motion.a>
+const QuickSolutions = () => (
+  <Card className="rounded-[32px] border-[#bae6fdcc] bg-white shadow-none">
+    <CardHeader className="p-7 pb-0">
+      <div className="flex items-center gap-3">
+        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-amber-100 text-amber-600">
+          <Lightbulb className="h-5 w-5" aria-hidden="true" />
+        </span>
+        <div>
+          <CardTitle className="font-['Mulish',Helvetica] text-2xl font-extrabold leading-8 text-slate-900">
+            Gợi ý giải pháp nhanh
+          </CardTitle>
+          <CardDescription className="text-xs font-medium leading-4 text-slate-600">
+            <AnimatedTextNumber text="82%" className="font-bold text-sky-600" /> thắc mắc được xử lý trong 30 giây
+          </CardDescription>
         </div>
-      </section>
+      </div>
+      <div className="mt-4 space-y-2 rounded-2xl border border-sky-100 bg-sky-50/60 p-3.5">
+        <div className="flex items-center justify-between text-xs font-semibold text-slate-700">
+          <span>Tỷ lệ phản hồi đúng hạn qua Email &amp; Chat</span>
+          <AnimatedTextNumber text="98.5%" className="text-emerald-600 font-bold" />
+        </div>
+        <div className="h-2 w-full overflow-hidden rounded-full bg-slate-200">
+          <AnimatedBar percent={98.5} className="h-full rounded-full bg-gradient-to-r from-sky-500 to-emerald-500" />
+        </div>
+      </div>
+    </CardHeader>
+    <CardContent className="p-7 pt-5">
+      <Accordion
+        defaultValue="solution-0"
+        className="space-y-3.5"
+      >
+        {quickSolutions.map((solution, index) => (
+          <AccordionItem
+            key={solution.title}
+            value={`solution-${index}`}
+            className={`border px-4 ${
+              index === 0
+                ? "border-sky-200 bg-[#f0f9ff99]"
+                : "border-[#bae6fdcc] bg-[#f0f9ff66]"
+            }`}
+          >
+            <AccordionTrigger className="py-4 text-left text-base font-bold leading-6 text-slate-900 hover:no-underline">
+              {solution.title}
+            </AccordionTrigger>
+            {solution.description && (
+              <AccordionContent className="pb-4 text-[13px] leading-[21.1px] text-slate-600">
+                {solution.description}
+              </AccordionContent>
+            )}
+          </AccordionItem>
+        ))}
+      </Accordion>
+    </CardContent>
+  </Card>
+);
+
+export const ContactPage = (): JSX.Element => {
+  return (
+    <div
+      className="flex min-h-screen w-full flex-col overflow-x-clip bg-white"
+      data-model-id="38:1426"
+    >
+      <main className="mx-auto flex w-full max-w-[1280px] flex-1 flex-col items-stretch">
+        <section className="border-b border-sky-100 bg-[linear-gradient(180deg,rgba(240,249,255,0.8)_0%,rgba(240,249,255,0.4)_50%,rgba(255,255,255,1)_100%)] px-4 pb-[60px] pt-12 sm:pt-24 sm:px-11">
+          <div className="mx-auto grid max-w-[1192px] gap-10 xl:grid-cols-12">
+            <div className="xl:col-span-7">
+              <SupportForm />
+            </div>
+            <div className="xl:col-span-5">
+              <QuickSolutions />
+            </div>
+          </div>
+        </section>
+
+        <section className="border-b border-sky-100 bg-white px-5 py-[15px] pb-[50px]">
+          <div className="mx-auto flex max-w-[1240px] flex-col gap-12 px-6">
+            <header className="flex flex-col items-start justify-between gap-4 lg:flex-row lg:items-end">
+              <h2 className="font-['Mulish',Helvetica] text-[40px] font-bold leading-[48px] tracking-[-0.2px] text-slate-900">
+                Phân loại{" "}
+                <span className="text-[#1369ff]">kênh liên hệ nhanh</span>
+              </h2>
+              <p className="text-xs font-medium leading-4 text-slate-600">
+                Chọn đúng kênh để được xử lý nhanh hơn gấp 3 lần
+              </p>
+            </header>
+            <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-4">
+              {contactChannels.map((channel) => (
+                <Card
+                  key={channel.title}
+                  className={`rounded-[32px] shadow-none ${
+                    channel.featured
+                      ? "border-2 border-sky-500 bg-[linear-gradient(129deg,rgba(240,249,255,0.9)_0%,rgba(255,255,255,1)_50%,rgba(236,254,255,0.6)_100%)] shadow-[0px_8px_10px_-6px_#0ea5e926,0px_20px_25px_-5px_#0ea5e926]"
+                      : "border-[#bae6fdcc] bg-white"
+                  }`}
+                >
+                  <CardContent className="flex h-full flex-col gap-5 p-6">
+                    <div className="flex flex-1 flex-col gap-1.5">
+                      <div className="mb-3 flex items-center justify-between gap-2">
+                        <span
+                          className={`flex h-12 w-12 items-center justify-center rounded-2xl ${channel.iconClass}`}
+                        >
+                          <channel.icon
+                            className="h-6 w-6"
+                            aria-hidden="true"
+                          />
+                        </span>
+                        <Badge
+                          className={`w-fit rounded-full border px-2.5 py-1 text-xs font-bold hover:bg-inherit ${channel.badgeClass}`}
+                        >
+                          {channel.featured && (
+                            <span className="mr-1.5 inline-block h-1.5 w-1.5 rounded-full bg-[#0CEE00]" />
+                          )}
+                          {channel.badge && <span className="text-[13px]">{channel.badge}</span>}
+                        </Badge>
+                      </div>
+                      <h3 className="pt-2.5 text-xl font-bold leading-7 text-slate-900">
+                        {channel.title}
+                      </h3>
+                      <p className="text-[15px] leading-6 text-slate-600">
+                        {channel.description}
+                      </p>
+                      <p
+                        className={`pt-2.5 text-xs font-semibold leading-4 ${channel.detailClass || "text-sky-700"}`}
+                      >
+                        {channel.detail}
+                      </p>
+                    </div>
+                    <Button
+                      type="button"
+                      className={`h-auto w-full gap-2 rounded-[15px] px-4 py-2.5 text-sm font-semibold tracking-[0.2px] ${
+                        channel.featured
+                          ? "bg-sky-500 text-white hover:bg-sky-600"
+                          : "border border-sky-200 bg-white text-[#444444] hover:bg-sky-50"
+                      }`}
+                    >
+                      {channel.action}
+                      <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                    </Button>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        <section className="border-b border-sky-100 bg-white px-5 pb-[50px] pt-[25px]">
+          <div className="mx-auto grid max-w-[1192px] gap-8 rounded-[32px] border-2 border-sky-200 bg-white p-6 sm:p-10 lg:grid-cols-12">
+            <div className="lg:col-span-4">
+              <Badge className="gap-1.5 rounded-full border border-sky-200 bg-white px-3.5 py-1 text-xs font-bold text-[#0083ff] shadow-sm hover:bg-white">
+                <ShieldCheck className="h-4 w-4" aria-hidden="true" />
+                Lưu ý an toàn bảo mật
+              </Badge>
+              <h2 className="mt-4 font-['Mulish',Helvetica] text-[28px] font-bold leading-9 tracking-[-0.07px] text-slate-900">
+                Nguyên tắc <span className="text-[#0083ff]">3 KHÔNG</span>
+                <br />
+                khi liên hệ hỗ trợ Meme
+              </h2>
+              <p className="mt-4 text-[15px] leading-[24.4px] text-slate-600">
+                Với kiến trúc bảo mật Zero-Knowledge và mã hóa
+                <br />
+                AES-256, dữ liệu tài chính chỉ thuộc quyền kiểm
+                <br />
+                soát của riêng bạn. Hãy cảnh giác với mọi yêu cầu
+                <br />
+                mạo danh nhân viên Meme.
+              </p>
+            </div>
+            <div className="grid gap-4 lg:col-span-8 md:grid-cols-3">
+              {securityRules.map((rule) => (
+                <Card
+                  key={rule.title}
+                  className="rounded-[15px] border-sky-200 bg-[#fffffff2] shadow-sm"
+                >
+                  <CardContent className="p-5">
+                    <span
+                      className={`mb-4 flex h-11 w-11 items-center justify-center rounded-xl ${rule.iconClass}`}
+                    >
+                      <rule.icon className="h-5 w-5" aria-hidden="true" />
+                    </span>
+                    <h3 className="text-base font-bold leading-6 text-slate-900">
+                      {rule.title}
+                    </h3>
+                    <p className="mt-2 text-[13px] leading-5 text-slate-600">
+                      {rule.description}
+                    </p>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+          </div>
+        </section>
+      </main>
     </div>
   );
 };

@@ -32,29 +32,61 @@ public class AiPredictionService {
     @Cacheable(value = "aiPrediction", key = "#userId")
     public PredictionResult predictNextMonth(Long userId) {
         LocalDate endDate = LocalDate.now();
-        LocalDate startDate = endDate.minusMonths(6);
+        LocalDate startDate = endDate.minusMonths(5).withDayOfMonth(1);
 
-        // Lấy dữ liệu 6 tháng gần nhất
+        // Lấy dữ liệu chi tiêu 6 tháng gần nhất (chỉ tính giao dịch expense)
         List<Transaction> transactions = transactionRepository.findByUserIdAndDateRange(
             userId, startDate, endDate
-        );
+        ).stream()
+            .filter(t -> t.getCategory() != null && "expense".equalsIgnoreCase(t.getCategory().getType()))
+            .toList();
 
         if (transactions.isEmpty()) {
             return PredictionResult.builder()
                 .predictedAmount(BigDecimal.ZERO)
+                .emaPrediction(BigDecimal.ZERO)
+                .linearRegressionPrediction(BigDecimal.ZERO)
+                .averageMonthly(BigDecimal.ZERO)
                 .confidence(0.0)
-                .message("Chưa có đủ dữ liệu để dự đoán")
+                .sampleMonths(0)
+                .trend("KHÔNG_XÁC_ĐỊNH")
+                .monthlyHistory(List.of())
+                .message("Chưa có dữ liệu chi tiêu để dự đoán")
                 .build();
         }
 
         // Tính tổng chi theo tháng
         List<MonthlyTotal> monthlyTotals = calculateMonthlyTotals(transactions, startDate, endDate);
+        List<MonthlyTotal> activeMonths = monthlyTotals.stream()
+            .filter(m -> m.getTotal().compareTo(BigDecimal.ZERO) > 0)
+            .toList();
 
-        if (monthlyTotals.size() < 3) {
+        List<MonthlyHistoryItem> historyItems = monthlyTotals.stream()
+            .map(m -> MonthlyHistoryItem.builder()
+                .month(String.format("%02d/%d", m.getMonth().getMonthValue(), m.getMonth().getYear()))
+                .amount(m.getTotal().setScale(0, RoundingMode.HALF_UP))
+                .build())
+            .toList();
+
+        BigDecimal avgMonthly = activeMonths.isEmpty()
+            ? BigDecimal.ZERO
+            : activeMonths.stream().map(MonthlyTotal::getTotal).reduce(BigDecimal.ZERO, BigDecimal::add)
+                .divide(BigDecimal.valueOf(activeMonths.size()), 0, RoundingMode.HALF_UP);
+
+        if (activeMonths.size() < 3) {
+            BigDecimal latest = activeMonths.isEmpty()
+                ? BigDecimal.ZERO
+                : activeMonths.get(activeMonths.size() - 1).getTotal();
             return PredictionResult.builder()
-                .predictedAmount(monthlyTotals.get(monthlyTotals.size() - 1).getTotal())
-                .confidence(0.5)
-                .message("Dữ liệu chưa đủ, dự đoán dựa trên tháng gần nhất")
+                .predictedAmount(avgMonthly.compareTo(BigDecimal.ZERO) > 0 ? avgMonthly : latest)
+                .emaPrediction(latest)
+                .linearRegressionPrediction(avgMonthly)
+                .averageMonthly(avgMonthly)
+                .confidence(activeMonths.size() == 2 ? 0.55 : 0.35)
+                .sampleMonths(activeMonths.size())
+                .trend("ỔN_ĐỊNH")
+                .monthlyHistory(historyItems)
+                .message("Mới có " + activeMonths.size() + " tháng dữ liệu, tạm tính theo trung bình chi tiêu hiện có")
                 .build();
         }
 
@@ -64,18 +96,23 @@ public class AiPredictionService {
         // Tính Linear Regression
         BigDecimal lrPrediction = calculateLinearRegression(monthlyTotals);
 
-        // Kết hợp EMA và Linear Regression (trung bình có trọng số)
+        // Kết hợp EMA và Linear Regression (trung bình có trọng số 60% EMA + 40% LR)
         BigDecimal predictedAmount = emaPrediction.multiply(BigDecimal.valueOf(0.6))
             .add(lrPrediction.multiply(BigDecimal.valueOf(0.4)));
 
         // Tính độ tin cậy (confidence) dựa trên độ ổn định của dữ liệu
-        double confidence = calculateConfidence(monthlyTotals);
+        double confidence = calculateConfidence(activeMonths);
 
         return PredictionResult.builder()
-            .predictedAmount(predictedAmount.setScale(2, RoundingMode.HALF_UP))
+            .predictedAmount(predictedAmount.setScale(0, RoundingMode.HALF_UP))
+            .emaPrediction(emaPrediction.setScale(0, RoundingMode.HALF_UP))
+            .linearRegressionPrediction(lrPrediction.setScale(0, RoundingMode.HALF_UP))
+            .averageMonthly(avgMonthly)
             .confidence(confidence)
-            .message("Dự đoán dựa trên dữ liệu " + monthlyTotals.size() + " tháng gần nhất")
-            .trend(calculateTrend(monthlyTotals))
+            .sampleMonths(activeMonths.size())
+            .message("Kết hợp 60% EMA (α=0.3) và 40% Hồi quy tuyến tính trên " + activeMonths.size() + " tháng có chi tiêu")
+            .trend(calculateTrend(activeMonths))
+            .monthlyHistory(historyItems)
             .build();
     }
 
@@ -138,7 +175,11 @@ public class AiPredictionService {
             sumX2 += x * x;
         }
 
-        double b = (n * sumXY - sumX * sumY) / (n * sumX2 - sumX * sumX);
+        double denominator = n * sumX2 - sumX * sumX;
+        if (denominator == 0) {
+            return n > 0 ? BigDecimal.valueOf(sumY / n) : BigDecimal.ZERO;
+        }
+        double b = (n * sumXY - sumX * sumY) / denominator;
         double a = (sumY - b * sumX) / n;
 
         // Dự đoán tháng tiếp theo (x = n)
@@ -218,16 +259,32 @@ public class AiPredictionService {
         }
     }
 
+    @lombok.Data
+    @lombok.Builder
+    @lombok.NoArgsConstructor
+    @lombok.AllArgsConstructor
+    public static class MonthlyHistoryItem {
+        private String month;
+        private BigDecimal amount;
+    }
+
     /**
      * Kết quả dự đoán
      */
     @lombok.Data
     @lombok.Builder
+    @lombok.NoArgsConstructor
+    @lombok.AllArgsConstructor
     public static class PredictionResult {
         private BigDecimal predictedAmount;
+        private BigDecimal emaPrediction;
+        private BigDecimal linearRegressionPrediction;
+        private BigDecimal averageMonthly;
         private double confidence;
+        private int sampleMonths;
         private String message;
         private String trend; // TĂNG, GIẢM, ỔN_ĐỊNH
+        private List<MonthlyHistoryItem> monthlyHistory;
     }
 }
 

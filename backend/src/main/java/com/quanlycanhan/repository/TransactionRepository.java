@@ -240,5 +240,18 @@ public interface TransactionRepository extends JpaRepository<Transaction, Long> 
         @Param("startDate") LocalDate startDate,
         @Param("endDate") LocalDate endDate
     );
+    @EntityGraph(attributePaths = {"category", "user"})
+    @Query("SELECT t FROM Transaction t WHERE t.deleted = false " +
+           "AND (:userId IS NULL OR t.user.id = :userId) " +
+           "AND (:keyword IS NULL OR :keyword = '' OR LOWER(t.note) LIKE LOWER(CONCAT('%', :keyword, '%')) OR LOWER(t.location) LIKE LOWER(CONCAT('%', :keyword, '%')) OR LOWER(t.category.name) LIKE LOWER(CONCAT('%', :keyword, '%'))) " +
+           "AND (:startDate IS NULL OR t.transactionDate >= :startDate) " +
+           "AND (:endDate IS NULL OR t.transactionDate <= :endDate)")
+    Page<Transaction> adminSearchTransactions(
+        @Param("keyword") String keyword,
+        @Param("userId") Long userId,
+        @Param("startDate") LocalDate startDate,
+        @Param("endDate") LocalDate endDate,
+        Pageable pageable
+    );
 }
 

@@ -1,6 +1,7 @@
 package com.quanlycanhan.controller;
 
 import java.util.List;
+import java.util.stream.Collectors;
 
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
@@ -44,7 +45,9 @@ public class CategoryController {
         List<Category> categories = categoryService.getUserCategories(userId);
         if (type != null && !type.trim().isEmpty()) {
             String wanted = type.trim().toLowerCase();
-            categories.removeIf(c -> c.getType() == null || !c.getType().toLowerCase().equals(wanted));
+            categories = categories.stream()
+                    .filter(c -> c.getType() != null && c.getType().toLowerCase().equals(wanted))
+                    .collect(Collectors.toList());
         }
         return ResponseEntity.ok(ApiResponse.success(categories));
     }

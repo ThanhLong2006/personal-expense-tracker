@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { motion } from "framer-motion";
+import { AnimatedBar, AnimatedTextNumber } from "../../components/common/ScrollMotion";
 
 // -------------------- DATA --------------------
 const openings = [
@@ -250,6 +251,25 @@ export default function CareerPage() {
               Chúng tôi xây dựng một môi trường nơi bạn được tự do thử nghiệm,
               học hỏi và tạo ra sản phẩm có ý nghĩa.
             </p>
+
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-8">
+              {[
+                { label: "Hài lòng môi trường làm việc", value: "96%", percent: 96, color: "bg-sky-500" },
+                { label: "Thiết bị & phúc lợi chuẩn", value: "100%", percent: 100, color: "bg-emerald-500" },
+                { label: "Bước phỏng vấn tinh gọn", value: "4 bước", percent: 80, color: "bg-indigo-500" },
+                { label: "Nhận kết quả tối đa", value: "5 ngày", percent: 85, color: "bg-cyan-500" },
+              ].map((stat, idx) => (
+                <div key={stat.label} className="rounded-2xl border border-base-300 bg-base-100 p-4 shadow-sm space-y-2">
+                  <div className="text-2xl font-extrabold text-primary">
+                    <AnimatedTextNumber text={stat.value} />
+                  </div>
+                  <div className="h-1.5 w-full overflow-hidden rounded-full bg-base-200">
+                    <AnimatedBar percent={stat.percent} delay={idx * 0.08} className={`h-full rounded-full ${stat.color}`} />
+                  </div>
+                  <div className="text-xs text-base-content/70 font-medium">{stat.label}</div>
+                </div>
+              ))}
+            </div>
 
             <div className="grid md:grid-cols-3 gap-4">
               {culture.map((c) => (

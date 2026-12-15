@@ -145,27 +145,9 @@ public class AdminService {
             LocalDate startDate,
             LocalDate endDate,
             Pageable pageable) {
-        Page<Transaction> transactions;
-
-        if (userId != null) {
-            // Lấy transactions của user cụ thể
-            if (keyword != null && !keyword.trim().isEmpty()) {
-                transactions = transactionRepository.searchTransactions(userId, keyword, pageable);
-            } else if (startDate != null || endDate != null) {
-                LocalDate start = startDate != null ? startDate : LocalDate.of(1970, 1, 1);
-                LocalDate end = endDate != null ? endDate : LocalDate.now();
-                // Use Pageable query - database handles pagination efficiently
-                transactions = transactionRepository.findByUserIdAndDateRange(userId, start, end, pageable);
-            } else {
-                transactions = transactionRepository.findByUserIdAndDeletedFalse(userId, pageable);
-            }
-        } else {
-            // Lấy tất cả transactions của tất cả users
-            // Đã override findAll(Pageable) với EntityGraph để load luôn category, tránh N+1
-            transactions = transactionRepository.findAll(pageable);
-        }
-
-        return transactions;
+        String normalizedKeyword = (keyword != null && !keyword.trim().isEmpty()) ? keyword.trim() : null;
+        return transactionRepository.adminSearchTransactions(
+                normalizedKeyword, userId, startDate, endDate, pageable);
     }
 
     /**

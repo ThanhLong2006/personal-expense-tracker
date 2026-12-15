@@ -9,10 +9,39 @@
   box-sizing: border-box;
 }
 
+html,
+body {
+  overflow-x: clip;
+  max-width: 100%;
+}
+
 body {
   font-family: 'Inter', 'Manrope', system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  transition: background-color 0.25s ease, color 0.25s ease;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+@media (max-width: 640px) {
+  .modal-box {
+    width: 95vw !important;
+    max-width: 95vw !important;
+    padding: 1.15rem !important;
+    max-height: 90vh;
+  }
+}
+
+html.dark body {
+  background-color: #0F172A;
+  color: #F1F5F9;
 }
 
 /* Bo góc mặc định cho các element */
@@ -35,16 +64,31 @@ textarea,
   background: #f1f1f1;
 }
 
+html.dark ::-webkit-scrollbar-track {
+  background: #1E293B;
+}
+
 ::-webkit-scrollbar-thumb {
-  background: #00C4B4;
+  background: #0EA5E9;
   border-radius: 4px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #00897B;
+  background: #0284C7;
 }
+
 @supports not (backdrop-filter: blur(12px)) {
   .backdrop-blur-xl {
     background-color: rgba(255, 255, 255, 0.1) !important;
   }
+}
+
+html.dark .modal-box {
+  background-color: #1E293B;
+  color: #F1F5F9;
+  border: 1px solid #334155;
+}
+
+html.dark .table-zebra tbody tr:nth-child(even) {
+  background-color: rgba(30, 41, 59, 0.5);
 }

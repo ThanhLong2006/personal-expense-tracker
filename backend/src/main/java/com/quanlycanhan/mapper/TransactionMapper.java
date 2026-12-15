@@ -38,6 +38,9 @@ public class TransactionMapper {
 
         return TransactionResponseDTO.builder()
                 .id(transaction.getId())
+                .userId(transaction.getUser() != null ? transaction.getUser().getId() : null)
+                .userFullName(transaction.getUser() != null ? transaction.getUser().getFullName() : null)
+                .userEmail(transaction.getUser() != null ? transaction.getUser().getEmail() : null)
                 .category(categoryInfo)
                 .amount(transaction.getAmount())
                 .currency(transaction.getCurrency())

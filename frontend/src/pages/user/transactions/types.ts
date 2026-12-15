@@ -9,7 +9,7 @@ export interface Transaction {
         color: string;
         type: "income" | "expense";
         parentId?: number | null;
-        children?: any[];
+        children?: Array<{ id: number; name: string }>;
     };
     transactionDate: string;
     note?: string;

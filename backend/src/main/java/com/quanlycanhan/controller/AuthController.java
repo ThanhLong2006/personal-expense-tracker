@@ -1,6 +1,7 @@
 package com.quanlycanhan.controller;
 
 import jakarta.servlet.http.Cookie;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
 import org.springframework.beans.factory.annotation.Value;
@@ -108,8 +109,11 @@ public ResponseEntity<ApiResponse<String>> register(@Valid @RequestBody Register
     @PostMapping("/login")
     public ResponseEntity<ApiResponse<AuthResponse>> login(
             @Valid @RequestBody LoginRequest request,
+            HttpServletRequest httpRequest,
             HttpServletResponse httpResponse) {
-        AuthResponse response = authService.login(request);
+        String clientIp = extractClientIp(httpRequest);
+        String userAgent = httpRequest != null ? httpRequest.getHeader("User-Agent") : null;
+        AuthResponse response = authService.login(request, clientIp, userAgent);
         
         // Nếu bật HttpOnly Cookie, set refresh token vào cookie thay vì trả về body
         if (useHttpOnlyCookie && response.getRefreshToken() != null) {
@@ -124,6 +128,19 @@ public ResponseEntity<ApiResponse<String>> register(@Valid @RequestBody Register
         }
         
         return ResponseEntity.ok(ApiResponse.success(response));
+    }
+
+    private String extractClientIp(HttpServletRequest request) {
+        if (request == null) return null;
+        String xff = request.getHeader("X-Forwarded-For");
+        if (xff != null && !xff.isBlank()) {
+            return xff.split(",")[0].trim();
+        }
+        String xRealIp = request.getHeader("X-Real-IP");
+        if (xRealIp != null && !xRealIp.isBlank()) {
+            return xRealIp.trim();
+        }
+        return request.getRemoteAddr();
     }
 
     @PostMapping("/refresh")

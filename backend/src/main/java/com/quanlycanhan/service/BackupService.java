@@ -21,7 +21,9 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.hibernate.Session;
 import org.hibernate.query.Query;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -60,6 +62,10 @@ public class BackupService {
     private final NotificationRepository notificationRepository;
     private final AdminActivityLogRepository adminActivityLogRepository;
     private final EntityManager entityManager;
+
+    @Autowired(required = false)
+    @Lazy
+    private SystemInfoService systemInfoService;
 
     @Value("${backup.directory:backups}")
     private String backupDirectory;
@@ -112,6 +118,10 @@ public class BackupService {
      */
     @Scheduled(cron = "${backup.schedule.cron:0 0 */6 * * *}")
     public void scheduledBackup() {
+        if (systemInfoService != null && !systemInfoService.isAutoBackupEnabled()) {
+            log.debug("Bỏ qua backup tự động vì đã tắt trong cấu hình hệ thống");
+            return;
+        }
         try {
             BackupResult result = createBackup(null, "system@backup");
             log.info("Tạo backup tự động thành công: {}", result.getFileName());

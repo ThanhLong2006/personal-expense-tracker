@@ -27,8 +27,8 @@ const StatsCard = ({
 }: StatsCardProps) => {
   // Màu sắc theo loại
   const colorClasses = {
-    primary: 'bg-primary/10 text-primary',
-    success: 'bg-green-500/10 text-green-500',
+    primary: 'bg-sky-500/10 text-sky-600',
+    success: 'bg-emerald-500/10 text-emerald-600',
     warning: 'bg-yellow-500/10 text-yellow-500',
     error: 'bg-red-500/10 text-red-500',
   }

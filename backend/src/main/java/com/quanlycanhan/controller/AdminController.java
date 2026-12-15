@@ -120,21 +120,21 @@ public class AdminController {
      * Lấy danh sách giao dịch của user (admin xem)
      */
     @GetMapping("/users/{userId}/transactions")
-    public ResponseEntity<ApiResponse<Page<Transaction>>> getUserTransactions(
+    public ResponseEntity<ApiResponse<Page<TransactionResponseDTO>>> getUserTransactions(
             @PathVariable Long userId,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size
     ) {
         Pageable pageable = PageRequest.of(page, size, Sort.by("transactionDate").descending());
         Page<Transaction> transactions = transactionService.getUserTransactions(userId, pageable);
-        return ResponseEntity.ok(ApiResponse.success(transactions));
+        return ResponseEntity.ok(ApiResponse.success(transactionMapper.toDTOPage(transactions)));
     }
 
     /**
      * Tạo giao dịch thay cho user (TÍNH NĂNG CỐT LÕI)
      */
     @PostMapping("/users/{userId}/transactions")
-    public ResponseEntity<ApiResponse<Transaction>> createTransactionForUser(
+    public ResponseEntity<ApiResponse<TransactionResponseDTO>> createTransactionForUser(
             @PathVariable Long userId,
             @RequestBody CreateTransactionRequest request,
             Authentication authentication
@@ -152,14 +152,14 @@ public class AdminController {
             Transaction.CreatedBy.ADMIN,
             adminId
         );
-        return ResponseEntity.ok(ApiResponse.success(transaction));
+        return ResponseEntity.ok(ApiResponse.success(transactionMapper.toDTO(transaction)));
     }
 
     /**
      * Sửa giao dịch của user (admin)
      */
     @PutMapping("/users/{userId}/transactions/{transactionId}")
-    public ResponseEntity<ApiResponse<Transaction>> updateUserTransaction(
+    public ResponseEntity<ApiResponse<TransactionResponseDTO>> updateUserTransaction(
             @PathVariable Long userId,
             @PathVariable Long transactionId,
             @RequestBody UpdateTransactionRequest request,
@@ -177,7 +177,7 @@ public class AdminController {
             request.getLocation(),
             request.getReceiptImage()
         );
-        return ResponseEntity.ok(ApiResponse.success(transaction));
+        return ResponseEntity.ok(ApiResponse.success(transactionMapper.toDTO(transaction)));
     }
 
     /**

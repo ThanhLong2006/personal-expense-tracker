@@ -21,6 +21,9 @@ import java.time.LocalDateTime;
 public class TransactionResponseDTO {
 
     private Long id;
+    private Long userId;
+    private String userFullName;
+    private String userEmail;
     private CategoryInfo category;
     private BigDecimal amount;
     private String currency; // VND, USD, etc.

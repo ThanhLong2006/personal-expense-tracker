@@ -1,14 +1,18 @@
-import { Link, NavLink } from "react-router-dom";
+import { Link, NavLink, useLocation } from "react-router-dom";
 import { useAuthStore } from "../../store/authStore";
+import { usePublicSystemInfo } from "../../hooks/usePublicSystemInfo";
 
 /**
- * Navbar cho các trang public
+ * Navbar cho các trang public - liên kết trực tiếp tới User Panel & Admin Panel
  */
 const Navbar = () => {
-  const { isAuthenticated } = useAuthStore();
+  const { isAuthenticated, isAdmin } = useAuthStore();
+  const { info: systemInfo, logoSrc } = usePublicSystemInfo();
+  const location = useLocation();
+  const adminUser = isAuthenticated && isAdmin();
 
   return (
-    <nav className="navbar sticky top-0 z-50 backdrop-blur-xl bg-white/30 supports-backdrop-blur:bg-white/10 border-b border-white/20 transition-all duration-300">
+    <nav className="navbar fixed top-0 left-0 right-0 z-50 h-[68px] min-h-[68px] px-3 sm:px-6 backdrop-blur-xl bg-white/85 supports-backdrop-blur:bg-white/75 border-b border-slate-200/70 shadow-sm transition-all duration-300">
       {/* Mobile menu */}
       <div className="navbar-start">
         <div className="dropdown lg:hidden">
@@ -42,23 +46,26 @@ const Navbar = () => {
               <Link to="/blog">Blog</Link>
             </li>
             <li>
-              <Link to="/faq">FAQ</Link>
-            </li>
-            <li>
               <Link to="/contact">Liên hệ</Link>
             </li>
-            <li className="mt-4">
+            <li className="mt-4 gap-2">
               {isAuthenticated ? (
-                <Link
-                  to="/dashboard"
-                  className="btn text-white font-bold shadow-xl 
-      hover:shadow-2xl transform hover:scale-105 
-      transition-all duration-300 rounded-full px-5
-      bg-gradient-to-r from-teal-400 to-teal-500 
-      hover:from-teal-300 hover:to-teal-500"
-                >
-                  Dashboard
-                </Link>
+                <>
+                  <Link
+                    to="/dashboard"
+                    className="btn text-white font-bold shadow-md rounded-full px-5 bg-gradient-to-r from-blue-500 to-cyan-500 border-none"
+                  >
+                    User Dashboard
+                  </Link>
+                  {adminUser && (
+                    <Link
+                      to="/admin"
+                      className="btn text-white font-bold shadow-md rounded-full px-5 bg-gradient-to-r from-blue-500 to-cyan-500 border-none"
+                    >
+                      Admin Panel
+                    </Link>
+                  )}
+                </>
               ) : (
                 <>
                   <Link to="/login" className="btn btn-ghost w-full mb-2">
@@ -66,11 +73,7 @@ const Navbar = () => {
                   </Link>
                   <Link
                     to="/register"
-                    className="btn text-white font-bold shadow-xl 
-      hover:shadow-2xl transform hover:scale-105 
-      transition-all duration-300 rounded-full px-5
-      bg-gradient-to-r from-teal-400 to-teal-500 
-      hover:from-teal-300 hover:to-teal-500"
+                    className="btn text-white font-bold shadow-xl rounded-full px-5 bg-gradient-to-r from-blue-500 to-cyan-500 border-none"
                   >
                     Đăng ký miễn phí
                   </Link>
@@ -80,61 +83,41 @@ const Navbar = () => {
           </ul>
         </div>
 
-        {/* Logo - To hơn nhưng không làm navbar cao thêm */}
-        <Link
-          to="/"
-          className="flex items-center gap-3 ml-3 lg:ml-0 border-none "
-        >
-          <div className="relative border-none">
+        <Link to="/" className="flex items-center gap-3 ml-3 lg:ml-0 border-none">
+          <div className="relative border-none flex items-center gap-2.5">
             <img
-              src="../../../image/z7250212742728_813fa370e59a817418fdc5518650ab30.jpg"
-              alt="Logo"
-              className="h-12 w-12 rounded-xl object-cover border-none "
+              src={logoSrc}
+              alt={systemInfo.systemName}
+              className="h-12 w-12 rounded-full object-cover border-none"
+              onError={(e) => {
+                (e.currentTarget as HTMLImageElement).src = "/image/logomeme.png";
+              }}
             />
-            <div className="absolute inset-0 rounded-xl bg-gradient-to-br from-primary/30 to-secondary/30 blur-xl -z-10"></div>
+            <span className="hidden sm:inline font-extrabold text-lg text-slate-800 tracking-tight">
+              {systemInfo.systemName}
+            </span>
           </div>
         </Link>
       </div>
 
-      {/* Desktop Menu - Có gạch chân gradient khi hover & active */}
+      {/* Desktop Menu */}
       <div className="navbar-center hidden lg:flex">
         <ul className="menu menu-horizontal px-1 gap-8 text-base font-medium">
           {[
             { to: "/about", label: "Về chúng tôi" },
             { to: "/features", label: "Tính năng" },
             { to: "/blog", label: "Blog" },
-            { to: "/faq", label: "FAQ" },
             { to: "/contact", label: "Liên hệ" },
           ].map((item) => (
             <li key={item.to} className="group relative">
               <NavLink
                 to={item.to}
-                className="
-            relative px-4 py-2 
-            text-gray-700 hover:text-teal-600
-            transition-all duration-300
-          "
+                className="relative px-4 py-2 text-gray-700 hover:text-teal-600 transition-all duration-300"
               >
                 {item.label}
-
-                {/* Gạch chân khi hover */}
-                <span
-                  className="
-              absolute left-0 -bottom-1 h-[2px] w-full 
-              bg-teal-400 rounded-full 
-              scale-x-0 group-hover:scale-x-100
-              transition-transform duration-300 origin-left
-            "
-                ></span>
-
-                {/* Gạch chân khi active (đúng route) */}
+                <span className="absolute left-0 -bottom-1 h-[2px] w-full bg-teal-400 rounded-full scale-x-0 group-hover:scale-x-100 transition-transform duration-300 origin-left"></span>
                 {location.pathname === item.to && (
-                  <span
-                    className="
-                absolute left-0 -bottom-1 h-[2px] w-full 
-                bg-teal-500 rounded-full
-              "
-                  ></span>
+                  <span className="absolute left-0 -bottom-1 h-[2px] w-full bg-teal-500 rounded-full"></span>
                 )}
               </NavLink>
             </li>
@@ -142,38 +125,36 @@ const Navbar = () => {
         </ul>
       </div>
 
-      {/* Nút hành động - Đăng ký có gradient giống logo */}
-      <div className="navbar-end hidden lg:flex gap-4 pr-4">
+      {/* Right CTA */}
+      <div className="navbar-end hidden lg:flex gap-3 pr-4">
         {isAuthenticated ? (
-          <Link
-            to="/dashboard"
-            className="btn text-white font-bold shadow-xl 
-      hover:shadow-2xl transform hover:scale-105 
-      transition-all duration-300 rounded-full px-5
-      bg-gradient-to-r from-blue-400 to-cyan-400 
-      hover:from-blue-500 hover:to-cyan-400 border-none"
-          >
-            Dashboard
-          </Link>
+          <>
+            <Link
+              to="/dashboard"
+              className="btn text-white font-bold shadow-lg hover:shadow-xl transform hover:scale-105 transition-all duration-300 rounded-full px-5 bg-gradient-to-r from-blue-400 to-cyan-400 hover:from-blue-500 hover:to-cyan-400 border-none"
+            >
+              Dashboard
+            </Link>
+            {adminUser && (
+              <Link
+                to="/admin"
+                className="btn text-white font-bold shadow-lg hover:shadow-xl transform hover:scale-105 transition-all duration-300 rounded-full px-5 bg-gradient-to-r from-teal-500 to-emerald-500 hover:from-teal-600 hover:to-emerald-600 border-none"
+              >
+                Admin Panel
+              </Link>
+            )}
+          </>
         ) : (
           <>
             <Link
               to="/login"
-              className="btn text-white font-bold shadow-xl 
-      hover:shadow-2xl transform hover:scale-105 
-      transition-all duration-300 rounded-full px-5
-      bg-gradient-to-r from-blue-400 to-cyan-400 
-      hover:from-blue-500 hover:to-cyan-400 border-none"
+              className="btn text-white font-bold shadow-lg hover:shadow-xl transform hover:scale-105 transition-all duration-300 rounded-full px-5 bg-gradient-to-r from-blue-400 to-cyan-400 hover:from-blue-500 hover:to-cyan-400 border-none"
             >
               Đăng nhập
             </Link>
             <Link
               to="/register"
-              className=" btn text-white font-bold shadow-xl 
-      hover:shadow-2xl transform hover:scale-105 
-      transition-all duration-300 rounded-full px-5
-      bg-gradient-to-r from-blue-400 to-cyan-400 
-      hover:from-blue-500 hover:to-cyan-400 border-none"
+              className="btn text-white font-bold shadow-lg hover:shadow-xl transform hover:scale-105 transition-all duration-300 rounded-full px-5 bg-cyan-500 hover:to-cyan-600 border-none"
             >
               Đăng ký miễn phí
             </Link>

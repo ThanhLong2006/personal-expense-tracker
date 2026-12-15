@@ -8,7 +8,7 @@ import Footer from "../components/layout/Footer";
  */
 const PublicLayout = () => {
   return (
-    <div className="min-h-screen flex flex-col">
+    <div className="min-h-screen flex flex-col pt-[68px]">
       <Navbar />
       <main className="flex-grow">
         <Outlet />
