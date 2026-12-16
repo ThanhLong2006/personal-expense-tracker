@@ -95,6 +95,10 @@ class SystemInfoServiceTest {
         req.setTitle("Cập nhật hệ thống mới");
         req.setContent("Nội dung cập nhật tính năng quản lý hệ thống rất chi tiết.");
         req.setCategory("Tin tức hệ thống");
+        req.setSeoTitle("Cập nhật hệ thống mới nhất");
+        req.setMetaDescription("Thông tin cập nhật hệ thống mới nhất dành cho người dùng.");
+        req.setFocusKeyword("cập nhật hệ thống");
+        req.setThumbnailAlt("Ảnh cập nhật hệ thống mới nhất");
         req.setStatus(NewsArticle.ArticleStatus.PUBLISHED);
 
         NewsArticle saved = service.createArticle(req, 1L, "admin@example.com");
@@ -104,6 +108,44 @@ class SystemInfoServiceTest {
         assertEquals(NewsArticle.ArticleStatus.PUBLISHED, saved.getStatus());
         assertNotNull(saved.getPublishedAt());
         assertEquals("Ban biên tập", saved.getAuthorName());
+        assertEquals("Cập nhật hệ thống mới nhất", saved.getSeoTitle());
+        assertEquals("Thông tin cập nhật hệ thống mới nhất dành cho người dùng.", saved.getMetaDescription());
+        assertEquals("cập nhật hệ thống", saved.getFocusKeyword());
+        assertEquals("Ảnh cập nhật hệ thống mới nhất", saved.getThumbnailAlt());
+    }
+
+    @Test
+    @DisplayName("NewsArticleService updates SEO metadata")
+    void testUpdateNewsArticleSeoMetadata() {
+        NewsArticleService service = new NewsArticleService(
+                newsArticleRepository,
+                userRepository,
+                adminActivityLogRepository
+        );
+        NewsArticle article = NewsArticle.builder()
+                .id(99L)
+                .slug("tin-cu")
+                .title("Tin cũ")
+                .summary("Tóm tắt")
+                .content("Nội dung cũ")
+                .category("Tin tức hệ thống")
+                .status(NewsArticle.ArticleStatus.DRAFT)
+                .build();
+        when(newsArticleRepository.findById(99L)).thenReturn(Optional.of(article));
+        when(newsArticleRepository.save(any(NewsArticle.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        NewsArticleService.NewsRequest req = new NewsArticleService.NewsRequest();
+        req.setSeoTitle("Tiêu đề SEO mới");
+        req.setMetaDescription("Mô tả SEO mới");
+        req.setFocusKeyword("từ khóa mới");
+        req.setThumbnailAlt("Ảnh minh họa mới");
+
+        NewsArticle saved = service.updateArticle(99L, req, 1L, "admin@example.com");
+
+        assertEquals("Tiêu đề SEO mới", saved.getSeoTitle());
+        assertEquals("Mô tả SEO mới", saved.getMetaDescription());
+        assertEquals("từ khóa mới", saved.getFocusKeyword());
+        assertEquals("Ảnh minh họa mới", saved.getThumbnailAlt());
     }
 
     @Test

@@ -131,6 +131,10 @@ export interface NewsArticle {
   content: string;
   category: string;
   thumbnailUrl?: string | null;
+  seoTitle?: string | null;
+  metaDescription?: string | null;
+  focusKeyword?: string | null;
+  thumbnailAlt?: string | null;
   authorName?: string | null;
   readTime?: string | null;
   tags?: string | null;
@@ -150,6 +154,10 @@ export interface NewsArticlePayload {
   content: string;
   category: string;
   thumbnailUrl?: string;
+  seoTitle?: string;
+  metaDescription?: string;
+  focusKeyword?: string;
+  thumbnailAlt?: string;
   authorName?: string;
   readTime?: string;
   tags?: string;
@@ -279,10 +287,12 @@ export const uploadSystemLogo = async (file: File) => {
 export const uploadSystemImage = async (file: File): Promise<string> => {
   const formData = new FormData();
   formData.append("file", file);
-  const res = await api.post("/admin/system-info/upload-image", formData, {
-    headers: { "Content-Type": "multipart/form-data" },
-  });
-  return res.data?.data?.url;
+  const res = await api.post("/admin/system-info/upload-image", formData);
+  const url = res.data?.data?.url;
+  if (typeof url !== "string" || !url) {
+    throw new Error("Máy chủ không trả về đường dẫn ảnh tải lên");
+  }
+  return url;
 };
 
 export const getAdminSystemConfig = async (): Promise<SystemConfig> => {

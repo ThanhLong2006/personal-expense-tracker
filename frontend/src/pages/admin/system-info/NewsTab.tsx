@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import toast from "react-hot-toast";
@@ -30,6 +30,11 @@ import {
   type NewsArticlePayload,
 } from "../../../api/systemInfo";
 import { resolveSystemAssetUrl } from "../../../hooks/usePublicSystemInfo";
+import {
+  analyzeNewsSeo,
+  slugifyNewsTitle,
+  type SeoCheck,
+} from "../../../utils/newsSeo";
 
 const NEWS_CATEGORIES = [
   "Tin tức hệ thống",
@@ -46,6 +51,11 @@ const EMPTY_FORM: NewsArticlePayload = {
   content: "",
   category: "Tin tức hệ thống",
   thumbnailUrl: "",
+  seoTitle: "",
+  metaDescription: "",
+  focusKeyword: "",
+  slug: "",
+  thumbnailAlt: "",
   authorName: "",
   readTime: "",
   tags: "",
@@ -62,6 +72,29 @@ const NewsTab = () => {
   const [statusFilter, setStatusFilter] = useState<"ALL" | ArticleStatus>("ALL");
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(0);
+  const seoReport = useMemo(
+    () =>
+      analyzeNewsSeo({
+        title: form.title,
+        seoTitle: form.seoTitle || "",
+        metaDescription: form.metaDescription || "",
+        focusKeyword: form.focusKeyword || "",
+        slug: form.slug || "",
+        content: form.content,
+        thumbnailUrl: form.thumbnailUrl || "",
+        thumbnailAlt: form.thumbnailAlt || "",
+      }),
+    [
+      form.content,
+      form.focusKeyword,
+      form.metaDescription,
+      form.seoTitle,
+      form.slug,
+      form.thumbnailAlt,
+      form.thumbnailUrl,
+      form.title,
+    ]
+  );
 
   const { data, isLoading } = useQuery({
     queryKey: ["admin", "system-info", "news", statusFilter, search, page],
@@ -122,19 +155,35 @@ const NewsTab = () => {
   const handleUploadThumbnail = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    if (!file.type.startsWith("image/")) {
-      toast.error("Vui lòng chọn file ảnh");
+    const acceptedImageTypes = ["image/jpeg", "image/png", "image/webp", "image/gif"];
+    if (!acceptedImageTypes.includes(file.type)) {
+      toast.error("Vui lòng chọn ảnh JPG, PNG, WebP hoặc GIF");
+      e.target.value = "";
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      toast.error("Ảnh bìa không được vượt quá 5 MB");
+      e.target.value = "";
       return;
     }
     setUploadingImage(true);
     try {
       const url = await uploadSystemImage(file);
-      if (url) {
-        setForm((prev) => ({ ...prev, thumbnailUrl: url }));
-        toast.success("Tải ảnh bìa thành công");
-      }
-    } catch {
-      toast.error("Tải ảnh bìa thất bại");
+      setForm((prev) => ({ ...prev, thumbnailUrl: url }));
+      toast.success("Tải ảnh bìa thành công");
+    } catch (error: unknown) {
+      const responseMessage =
+        typeof error === "object" && error !== null && "response" in error
+          ? (error as { response?: { data?: { message?: unknown } } }).response?.data
+              ?.message
+          : undefined;
+      const message =
+        typeof responseMessage === "string"
+          ? responseMessage
+          : error instanceof Error
+            ? error.message
+            : "Tải ảnh bìa thất bại";
+      toast.error(message);
     } finally {
       setUploadingImage(false);
       e.target.value = "";
@@ -149,6 +198,11 @@ const NewsTab = () => {
       content: article.content,
       category: article.category,
       thumbnailUrl: article.thumbnailUrl || "",
+      seoTitle: article.seoTitle || "",
+      metaDescription: article.metaDescription || "",
+      focusKeyword: article.focusKeyword || "",
+      slug: article.slug || "",
+      thumbnailAlt: article.thumbnailAlt || "",
       authorName: article.authorName || "",
       readTime: article.readTime || "",
       tags: article.tags || "",
@@ -171,7 +225,11 @@ const NewsTab = () => {
             toast.error("Vui lòng nhập tiêu đề và nội dung bài viết");
             return;
           }
-          saveMutation.mutate(form);
+          saveMutation.mutate({
+            ...form,
+            slug: form.slug?.trim() || slugifyNewsTitle(form.title),
+            seoTitle: form.seoTitle?.trim() || form.title.trim(),
+          });
         }}
         className="bg-white dark:bg-slate-800 rounded-2xl p-6 border border-slate-200/70 dark:border-slate-700 shadow-sm space-y-5"
       >
@@ -297,7 +355,7 @@ const NewsTab = () => {
                 <span>{uploadingImage ? "Đang tải..." : "Chọn ảnh bìa"}</span>
                 <input
                   type="file"
-                  accept="image/*"
+                  accept="image/jpeg,image/png,image/webp,image/gif"
                   className="hidden"
                   disabled={uploadingImage}
                   onChange={handleUploadThumbnail}
@@ -315,6 +373,20 @@ const NewsTab = () => {
 
           <div className="md:col-span-2">
             <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">
+              ALT ảnh bìa
+            </label>
+            <input
+              type="text"
+              maxLength={500}
+              value={form.thumbnailAlt || ""}
+              onChange={(e) => setForm({ ...form, thumbnailAlt: e.target.value })}
+              placeholder="Mô tả ảnh; có thể thêm từ khóa chính một cách tự nhiên"
+              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-sm"
+            />
+          </div>
+
+          <div className="md:col-span-2">
+            <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">
               Tóm tắt ngắn
             </label>
             <textarea
@@ -324,6 +396,71 @@ const NewsTab = () => {
               placeholder="Mô tả ngắn hiển thị ngoài thẻ tin tức..."
               className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-sm"
             />
+          </div>
+
+          <div className="md:col-span-2 rounded-2xl border border-sky-100 dark:border-sky-900 bg-sky-50/50 dark:bg-sky-950/20 p-4 sm:p-5 space-y-4">
+            <div>
+              <h4 className="text-sm font-bold text-slate-800 dark:text-white">
+                Thông tin SEO
+              </h4>
+              <p className="mt-1 text-xs text-slate-500">
+                Nếu để trống tiêu đề SEO, hệ thống sẽ sử dụng tiêu đề bài viết.
+              </p>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">
+                  Tiêu đề SEO
+                </label>
+                <input
+                  type="text"
+                  maxLength={500}
+                  value={form.seoTitle || ""}
+                  onChange={(e) => setForm({ ...form, seoTitle: e.target.value })}
+                  placeholder={form.title || "Tiêu đề hiển thị trên công cụ tìm kiếm"}
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">
+                  Từ khóa tập trung
+                </label>
+                <input
+                  type="text"
+                  maxLength={200}
+                  value={form.focusKeyword || ""}
+                  onChange={(e) => setForm({ ...form, focusKeyword: e.target.value })}
+                  placeholder="Ví dụ: mẹo tiết kiệm"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">
+                  URL Slug
+                </label>
+                <input
+                  type="text"
+                  maxLength={220}
+                  value={form.slug || slugifyNewsTitle(form.title)}
+                  onChange={(e) => setForm({ ...form, slug: e.target.value })}
+                  placeholder="duong-dan-bai-viet"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">
+                  Mô tả Meta SEO
+                </label>
+                <textarea
+                  rows={3}
+                  maxLength={500}
+                  value={form.metaDescription || ""}
+                  onChange={(e) => setForm({ ...form, metaDescription: e.target.value })}
+                  placeholder="Viết mô tả ngắn gọn cho công cụ tìm kiếm"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm"
+                />
+              </div>
+            </div>
           </div>
 
           <div className="md:col-span-2">
@@ -338,6 +475,65 @@ const NewsTab = () => {
               required
               className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-sm leading-relaxed"
             />
+          </div>
+
+          <div className="md:col-span-2 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-4 sm:p-5 space-y-5">
+            <div>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h4 className="text-base font-bold text-slate-800 dark:text-white">
+                  Đánh giá SEO bài viết
+                </h4>
+                <span className="text-xs text-slate-500">
+                  {seoReport.total} tiêu chí • {seoReport.pending} chờ từ khóa
+                </span>
+              </div>
+              <div className="mt-4 grid grid-cols-2 lg:grid-cols-4 gap-3">
+                <SeoSummary label="Tổng tiêu chí" value={seoReport.total} />
+                <SeoSummary label="Đạt" value={seoReport.passed} tone="success" />
+                <SeoSummary label="Chưa đạt" value={seoReport.failed} tone="failure" />
+                <SeoSummary
+                  label="Hoàn thành"
+                  value={`${seoReport.completionPercent}%`}
+                  tone="progress"
+                />
+              </div>
+              <div className="mt-3 h-2.5 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-700">
+                <div
+                  className="h-full rounded-full bg-emerald-500 transition-[width] duration-200"
+                  style={{ width: `${seoReport.completionPercent}%` }}
+                  role="progressbar"
+                  aria-label="Mức độ hoàn thành SEO"
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  aria-valuenow={seoReport.completionPercent}
+                />
+              </div>
+              {seoReport.keywordDensity !== null && (
+                <p className="mt-2 text-xs text-slate-600 dark:text-slate-300">
+                  Mật độ từ khóa thực tế:{" "}
+                  <strong>{seoReport.keywordDensity.toFixed(2)}%</strong>
+                  {" • "}
+                  {seoReport.keywordOccurrences} lần trong {seoReport.wordCount} từ
+                </p>
+              )}
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+              <SeoCheckGroup
+                title="Từ khóa SEO"
+                checks={seoReport.checks.slice(0, 9)}
+              />
+              <div className="space-y-5">
+                <SeoCheckGroup
+                  title="Tiêu đề và mô tả"
+                  checks={seoReport.checks.slice(9, 12)}
+                />
+                <SeoCheckGroup
+                  title="Nội dung bài viết"
+                  checks={seoReport.checks.slice(12)}
+                />
+              </div>
+            </div>
           </div>
 
           <div>
@@ -450,7 +646,7 @@ const NewsTab = () => {
                   {article.thumbnailUrl ? (
                     <img
                       src={resolveSystemAssetUrl(article.thumbnailUrl)}
-                      alt={article.title}
+                      alt={article.thumbnailAlt || article.title}
                       className="w-16 h-16 rounded-xl object-cover shrink-0 border border-slate-200"
                     />
                   ) : (
@@ -567,5 +763,82 @@ const NewsTab = () => {
     </div>
   );
 };
+
+const SeoSummary = ({
+  label,
+  value,
+  tone = "neutral",
+}: {
+  label: string;
+  value: string | number;
+  tone?: "neutral" | "success" | "failure" | "progress";
+}) => (
+  <div className="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 px-3 py-2.5">
+    <p className="text-[11px] font-semibold text-slate-500">{label}</p>
+    <p
+      className={`mt-0.5 text-lg font-extrabold ${
+        tone === "success"
+          ? "text-emerald-700 dark:text-emerald-400"
+          : tone === "failure"
+            ? "text-rose-700 dark:text-rose-400"
+            : tone === "progress"
+              ? "text-sky-700 dark:text-sky-400"
+              : "text-slate-800 dark:text-white"
+      }`}
+    >
+      {value}
+    </p>
+  </div>
+);
+
+const SeoCheckGroup = ({ title, checks }: { title: string; checks: SeoCheck[] }) => (
+  <div className="space-y-2.5">
+    <h5 className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+      {title}
+    </h5>
+    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+      {checks.map((check) => {
+        const styles =
+          check.status === "passed"
+            ? {
+                container:
+                  "border-emerald-200 bg-emerald-50 text-emerald-900 dark:border-emerald-900 dark:bg-emerald-950/30 dark:text-emerald-200",
+                icon: "text-emerald-600 dark:text-emerald-400",
+              }
+            : check.status === "failed"
+              ? {
+                  container:
+                    "border-rose-200 bg-rose-50 text-rose-900 dark:border-rose-900 dark:bg-rose-950/30 dark:text-rose-200",
+                  icon: "text-rose-600 dark:text-rose-400",
+                }
+              : {
+                  container:
+                    "border-slate-200 bg-slate-50 text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300",
+                  icon: "text-slate-500",
+                };
+        return (
+          <div
+            key={check.id}
+            className={`flex min-h-[86px] items-start gap-2.5 rounded-xl border p-3 ${styles.container}`}
+          >
+            <span className={`mt-0.5 shrink-0 ${styles.icon}`} aria-hidden="true">
+              {check.status === "passed" ? (
+                <FaCheckCircle />
+              ) : check.status === "failed" ? (
+                <FaTimes />
+              ) : (
+                <FaFileAlt />
+              )}
+            </span>
+            <div className="min-w-0">
+              <p className="text-xs font-bold leading-5">{check.label}</p>
+              <p className="mt-1 text-[11px] leading-4 opacity-80">{check.message}</p>
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  </div>
+);
 
 export default NewsTab;

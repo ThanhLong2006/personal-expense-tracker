@@ -146,6 +146,18 @@ public class NewsArticleService {
                 .thumbnailUrl(req.getThumbnailUrl() != null && !req.getThumbnailUrl().isBlank()
                         ? req.getThumbnailUrl().trim()
                         : null)
+                .seoTitle(req.getSeoTitle() != null && !req.getSeoTitle().isBlank()
+                        ? cleanScriptTags(req.getSeoTitle())
+                        : cleanTitle)
+                .metaDescription(req.getMetaDescription() != null && !req.getMetaDescription().isBlank()
+                        ? cleanScriptTags(req.getMetaDescription())
+                        : null)
+                .focusKeyword(req.getFocusKeyword() != null && !req.getFocusKeyword().isBlank()
+                        ? cleanScriptTags(req.getFocusKeyword())
+                        : null)
+                .thumbnailAlt(req.getThumbnailAlt() != null && !req.getThumbnailAlt().isBlank()
+                        ? cleanScriptTags(req.getThumbnailAlt())
+                        : null)
                 .authorName(req.getAuthorName() != null && !req.getAuthorName().isBlank()
                         ? req.getAuthorName().trim()
                         : defaultAuthor)
@@ -189,6 +201,26 @@ public class NewsArticleService {
         }
         if (req.getThumbnailUrl() != null) {
             article.setThumbnailUrl(req.getThumbnailUrl().isBlank() ? null : req.getThumbnailUrl().trim());
+        }
+        if (req.getSeoTitle() != null) {
+            article.setSeoTitle(req.getSeoTitle().isBlank()
+                    ? article.getTitle()
+                    : cleanScriptTags(req.getSeoTitle()));
+        }
+        if (req.getMetaDescription() != null) {
+            article.setMetaDescription(req.getMetaDescription().isBlank()
+                    ? null
+                    : cleanScriptTags(req.getMetaDescription()));
+        }
+        if (req.getFocusKeyword() != null) {
+            article.setFocusKeyword(req.getFocusKeyword().isBlank()
+                    ? null
+                    : cleanScriptTags(req.getFocusKeyword()));
+        }
+        if (req.getThumbnailAlt() != null) {
+            article.setThumbnailAlt(req.getThumbnailAlt().isBlank()
+                    ? null
+                    : cleanScriptTags(req.getThumbnailAlt()));
         }
         if (req.getAuthorName() != null && !req.getAuthorName().isBlank()) {
             article.setAuthorName(req.getAuthorName().trim());
@@ -274,6 +306,10 @@ public class NewsArticleService {
         private String content;
         private String category;
         private String thumbnailUrl;
+        private String seoTitle;
+        private String metaDescription;
+        private String focusKeyword;
+        private String thumbnailAlt;
         private String authorName;
         private String readTime;
         private String tags;

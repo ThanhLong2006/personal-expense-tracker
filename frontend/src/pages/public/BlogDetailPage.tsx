@@ -35,6 +35,25 @@ const BlogDetailPage: React.FC = () => {
     window.scrollTo({ top: 0, behavior: "smooth" });
   }, [id]);
 
+  useEffect(() => {
+    if (post || !dynamicArticle) return;
+
+    const previousTitle = document.title;
+    const description = document.querySelector<HTMLMetaElement>('meta[name="description"]');
+    const previousDescription = description?.content;
+    document.title = dynamicArticle.seoTitle || dynamicArticle.title;
+    if (description) {
+      description.content = dynamicArticle.metaDescription || dynamicArticle.summary || "";
+    }
+
+    return () => {
+      document.title = previousTitle;
+      if (description && previousDescription !== undefined) {
+        description.content = previousDescription;
+      }
+    };
+  }, [dynamicArticle, post]);
+
   if (!post && dynamicLoading) {
     return (
       <div className="min-h-[65vh] flex flex-col items-center justify-center gap-3 bg-slate-50">
@@ -116,7 +135,7 @@ const BlogDetailPage: React.FC = () => {
             <div className="overflow-hidden rounded-3xl border border-sky-100 bg-white shadow-lg">
               <img
                 src={resolveSystemAssetUrl(dynamicArticle.thumbnailUrl)}
-                alt={dynamicArticle.title}
+                alt={dynamicArticle.thumbnailAlt || dynamicArticle.title}
                 className="max-h-[460px] w-full object-cover"
               />
             </div>

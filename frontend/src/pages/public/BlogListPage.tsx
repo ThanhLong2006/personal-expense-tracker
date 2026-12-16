@@ -836,7 +836,7 @@ export const BlogPage = (): JSX.Element => {
                           <div className="h-44 w-full overflow-hidden bg-sky-50">
                             <img
                               src={resolveSystemAssetUrl(news.thumbnailUrl)}
-                              alt={news.title}
+                              alt={news.thumbnailAlt || news.title}
                               className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
                             />
                           </div>

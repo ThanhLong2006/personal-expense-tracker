@@ -48,6 +48,18 @@ public class NewsArticle {
     @Column(name = "thumbnail_url", length = 500)
     private String thumbnailUrl;
 
+    @Column(name = "seo_title", length = 500)
+    private String seoTitle;
+
+    @Column(name = "meta_description", length = 500)
+    private String metaDescription;
+
+    @Column(name = "focus_keyword", length = 200)
+    private String focusKeyword;
+
+    @Column(name = "thumbnail_alt", length = 500)
+    private String thumbnailAlt;
+
     @Column(name = "author_name", length = 120)
     private String authorName;
 
