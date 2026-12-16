@@ -54,7 +54,6 @@ const AdminDashboard = () => {
       const response = await getSystemStatistics();
       return response.data;
     },
-    refetchInterval: 30000,
   });
 
   const { data: topUsers } = useQuery<User[]>({

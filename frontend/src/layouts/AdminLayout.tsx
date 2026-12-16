@@ -1,13 +1,17 @@
 import { useState, useEffect } from 'react';
 import { Outlet } from 'react-router-dom';
+import { useQueryClient } from '@tanstack/react-query';
 import AdminSidebar from '../components/layout/AdminSidebar';
 import AdminHeader from '../components/layout/AdminHeader';
+
+const ADMIN_REFRESH_INTERVAL_MS = 5_000;
 
 /**
  * Layout cho admin panel
  * - Đồng bộ trạng thái thu gọn/mở rộng của AdminSidebar với nội dung & biểu đồ
  */
 const AdminLayout = () => {
+  const queryClient = useQueryClient();
   const [isExpanded, setIsExpanded] = useState<boolean>(() => {
     const saved = localStorage.getItem('admin-sidebar-expanded');
     return saved !== null ? saved === 'true' : true;
@@ -29,6 +33,34 @@ const AdminLayout = () => {
       clearTimeout(t2);
     };
   }, [isExpanded]);
+
+  useEffect(() => {
+    const intervalId = window.setInterval(() => {
+      const activeElement = document.activeElement;
+      const isEditing = activeElement instanceof HTMLElement &&
+        activeElement.matches('input, textarea, select, [contenteditable="true"]');
+
+      if (
+        document.visibilityState !== 'visible' ||
+        isEditing ||
+        queryClient.isMutating() > 0
+      ) {
+        return;
+      }
+
+      void queryClient.refetchQueries(
+        {
+          queryKey: ['admin'],
+          type: 'active',
+          predicate: (query) =>
+            !(query.queryKey[1] === 'system-info' && query.queryKey[2] === 'status'),
+        },
+        { cancelRefetch: false }
+      );
+    }, ADMIN_REFRESH_INTERVAL_MS);
+
+    return () => window.clearInterval(intervalId);
+  }, [queryClient]);
 
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-100 transition-colors duration-300 overflow-x-hidden">

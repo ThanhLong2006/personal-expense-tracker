@@ -23,6 +23,7 @@ export default defineConfig(({ mode }) => {
           theme_color: '#3b82f6',
           background_color: '#ffffff',
           display: 'standalone',
+          display_override: ['standalone'],
           orientation: 'portrait-primary',
           scope: '/',
           start_url: '/',

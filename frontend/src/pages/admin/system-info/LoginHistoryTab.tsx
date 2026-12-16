@@ -32,7 +32,6 @@ const LoginHistoryTab = () => {
   const { data: summary } = useQuery({
     queryKey: ["admin", "system-info", "login-history-summary"],
     queryFn: getAdminLoginHistorySummary,
-    refetchInterval: 30000,
   });
 
   const { data, isLoading, isFetching, refetch } = useQuery({

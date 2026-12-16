@@ -4,6 +4,7 @@
   "description": "Ứng dụng quản lý chi tiêu cá nhân hiện đại và tiện lợi",
   "start_url": "/",
   "display": "standalone",
+  "display_override": ["standalone"],
   "background_color": "#ffffff",
   "theme_color": "#3b82f6",
   "orientation": "portrait-primary",

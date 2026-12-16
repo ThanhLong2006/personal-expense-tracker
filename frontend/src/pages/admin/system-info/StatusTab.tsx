@@ -22,7 +22,7 @@ const StatusTab = () => {
   const { data: status, isLoading, isFetching, refetch } = useQuery({
     queryKey: ["admin", "system-info", "status"],
     queryFn: getAdminSystemStatus,
-    refetchInterval: autoRefresh ? 15000 : false,
+    refetchInterval: autoRefresh ? 5000 : false,
   });
 
   if (isLoading) {
@@ -110,7 +110,7 @@ const StatusTab = () => {
               checked={autoRefresh}
               onChange={(e) => setAutoRefresh(e.target.checked)}
             />
-            Tự động làm mới (15s)
+            Tự động làm mới (5s)
           </label>
           <button
             type="button"
