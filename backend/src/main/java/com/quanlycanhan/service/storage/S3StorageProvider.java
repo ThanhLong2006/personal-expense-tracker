@@ -140,8 +140,8 @@ public class S3StorageProvider implements StorageProvider {
 
     private void validateFile(MultipartFile file) {
         String contentType = file.getContentType();
-        if (contentType == null || !contentType.startsWith("image/")) {
-            throw new IllegalArgumentException("Chỉ cho phép upload file ảnh");
+        if (contentType == null || !contentType.startsWith("image/") || "image/svg+xml".equalsIgnoreCase(contentType)) {
+            throw new IllegalArgumentException("Chỉ cho phép upload file ảnh (PNG, JPG, GIF, WEBP)");
         }
         long maxSize = 5 * 1024 * 1024; // 5MB
         if (file.getSize() > maxSize) {

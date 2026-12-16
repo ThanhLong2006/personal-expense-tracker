@@ -54,7 +54,7 @@ truststore.jks
 *.swp
 *.swo
 *.bak
-
 *.tmp
-=======
-*.tmp
+certbot/
+backend/uploads/
+backend/backups/

@@ -19,7 +19,7 @@ scrape_configs:
   - job_name: 'spring-boot'
     metrics_path: '/api/actuator/prometheus'
     static_configs:
-      - targets: ['backend:8084']
+      - targets: ['backend:8085']
         labels:
           application: 'quanlycanhan-backend'
           environment: 'production'

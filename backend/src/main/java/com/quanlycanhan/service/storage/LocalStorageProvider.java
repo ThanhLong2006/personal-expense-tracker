@@ -81,7 +81,12 @@ public class LocalStorageProvider implements StorageProvider {
     public Path getFilePath(String url) {
         if (url == null || url.isEmpty()) return null;
         String filename = url.substring(url.lastIndexOf("/") + 1);
-        return Paths.get(storagePath).resolve(filename);
+        Path baseDir = Paths.get(storagePath).toAbsolutePath().normalize();
+        Path resolved = baseDir.resolve(filename).normalize();
+        if (!resolved.startsWith(baseDir)) {
+            throw new IllegalArgumentException("Đường dẫn file không hợp lệ");
+        }
+        return resolved;
     }
 
     @Override
@@ -91,8 +96,8 @@ public class LocalStorageProvider implements StorageProvider {
 
     private void validateFile(MultipartFile file) {
         String contentType = file.getContentType();
-        if (contentType == null || !contentType.startsWith("image/")) {
-            throw new IllegalArgumentException("Chỉ cho phép upload file ảnh");
+        if (contentType == null || !contentType.startsWith("image/") || "image/svg+xml".equalsIgnoreCase(contentType)) {
+            throw new IllegalArgumentException("Chỉ cho phép upload file ảnh (PNG, JPG, GIF, WEBP)");
         }
         long maxSize = 5 * 1024 * 1024; // 5MB
         if (file.getSize() > maxSize) {

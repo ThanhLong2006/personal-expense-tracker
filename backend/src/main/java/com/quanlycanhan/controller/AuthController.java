@@ -5,6 +5,8 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.ResponseCookie;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -181,27 +183,23 @@ public ResponseEntity<ApiResponse<String>> register(@Valid @RequestBody Register
     }
     
     /**
-     * Set refresh token vào HttpOnly Cookie
+     * Set refresh token vào HttpOnly Cookie (hỗ trợ đầy đủ SameSite)
      */
     private void setRefreshTokenCookie(HttpServletResponse response, String token) {
-        Cookie cookie = new Cookie(cookieName, token);
-        cookie.setHttpOnly(true);
-        cookie.setSecure(cookieSecure); // true khi dùng HTTPS
-        cookie.setPath("/");
-        
+        long maxAge = refreshExpiration / 1000;
+        String sameSite = (cookieSameSite != null && !cookieSameSite.isBlank()) ? cookieSameSite : "Lax";
+        ResponseCookie.ResponseCookieBuilder builder = ResponseCookie.from(cookieName, token)
+                .httpOnly(true)
+                .secure(cookieSecure)
+                .path("/")
+                .maxAge(maxAge)
+                .sameSite(sameSite);
+
         if (cookieDomain != null && !cookieDomain.isEmpty()) {
-            cookie.setDomain(cookieDomain);
+            builder.domain(cookieDomain);
         }
-        
-        // Set SameSite attribute (cần Spring Boot 2.6+)
-        // Note: SameSite được set qua response header, không phải cookie attribute trực tiếp
-        int maxAge = (int) (refreshExpiration / 1000); // Convert milliseconds to seconds
-        cookie.setMaxAge(maxAge);
-        
-        response.addCookie(cookie);
-        
-        // Set SameSite header manually (Spring Boot sẽ tự động xử lý nếu dùng Servlet 6.0+)
-        // Với Spring Boot 3.x, có thể cần cấu hình thêm trong SecurityConfig
+
+        response.addHeader(HttpHeaders.SET_COOKIE, builder.build().toString());
     }
     
     /**
