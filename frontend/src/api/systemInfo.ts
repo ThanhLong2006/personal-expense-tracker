@@ -278,9 +278,7 @@ export const updateAdminBrandingInfo = async (payload: BrandingInfo) => {
 export const uploadSystemLogo = async (file: File) => {
   const formData = new FormData();
   formData.append("file", file);
-  const res = await api.post("/admin/system-info/logo", formData, {
-    headers: { "Content-Type": "multipart/form-data" },
-  });
+  const res = await api.post("/admin/system-info/logo", formData);
   return res.data;
 };
 
