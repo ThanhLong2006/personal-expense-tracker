@@ -32,15 +32,6 @@ export const resendOtp = async (email: string) => {
 // Đăng nhập
 export const login = async (data: { email: string; password: string; totpCode?: string }) => {
   const response = await api.post('/auth/login', data)
-
-  const token = response.data?.data?.token || response.data?.token
-  const refreshToken = response.data?.data?.refreshToken || response.data?.refreshToken
-
-  if (token) {
-    localStorage.setItem('accessToken', token)
-    if (refreshToken) localStorage.setItem('refreshToken', refreshToken)
-  }
-
   return response.data
 }
 

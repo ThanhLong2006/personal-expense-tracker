@@ -85,15 +85,14 @@ public class AuthService {
 
         // 3. Gửi OTP (nếu bật)
         if (otpService.isOtpEnabled()) {
-            try {
-                String otp = otpService.generateOtp();
-                otpService.saveOtp(request.getEmail(), otp);
-                emailService.sendOtpEmail(request.getEmail(), otp);
-                logger.info("Đã gửi OTP thành công đến: {}", request.getEmail());
-            } catch (Exception e) {
-                logger.warn("Gửi OTP/email thất bại cho {}: {}", request.getEmail(), e.getMessage());
-                // Không throw → vẫn cho đăng ký thành công (dev mode)
+            String otp = otpService.generateOtp();
+            otpService.saveOtp(request.getEmail(), otp);
+            EmailService.EmailSendResult emailResult = emailService.sendOtpEmail(request.getEmail(), otp);
+            if (!emailResult.sent()) {
+                otpService.deleteOtp(request.getEmail());
+                throw new BusinessException(ErrorCode.EMAIL_DELIVERY_FAILED);
             }
+            logger.info("Đã gửi OTP thành công đến: {}", request.getEmail());
         } else {
             // OTP tắt → active luôn (chỉ dùng khi test)
             user.setStatus(UserStatus.ACTIVE);
@@ -140,7 +139,11 @@ public class AuthService {
 
         String otp = otpService.generateOtp();
         otpService.saveOtp(email, otp);
-        emailService.sendOtpEmail(email, otp);
+        EmailService.EmailSendResult emailResult = emailService.sendOtpEmail(email, otp);
+        if (!emailResult.sent()) {
+            otpService.deleteOtp(email);
+            throw new BusinessException(ErrorCode.EMAIL_DELIVERY_FAILED);
+        }
         logger.info("Đã gửi lại OTP cho: {}", email);
     }
 
@@ -367,8 +370,16 @@ public class AuthService {
             logger.warn("Không thể lưu reset token vào Redis cho {}: {}", email, e.getMessage());
         }
 
-        // Gửi email
-        emailService.sendResetPasswordEmail(email, resetToken);
+        // Gửi email và chỉ trả thành công khi email đã được gửi.
+        EmailService.EmailSendResult emailResult = emailService.sendResetPasswordEmail(email, resetToken);
+        if (!emailResult.sent()) {
+            try {
+                redisTemplate.delete(redisKey);
+            } catch (Exception e) {
+                logger.warn("Không thể xóa reset token sau khi gửi email thất bại: {}", e.getMessage());
+            }
+            throw new BusinessException(ErrorCode.EMAIL_DELIVERY_FAILED);
+        }
     }
 
     /**

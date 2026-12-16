@@ -24,8 +24,6 @@ const LoginPage = () => {
   const loginMutation = useMutation({
     mutationFn: login,
     onSuccess: (data) => {
-      console.log("LOGIN RESPONSE:", data);
-
       const authData = data?.data;
       const token = authData?.token;
       const user = authData?.user;

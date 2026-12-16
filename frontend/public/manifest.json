@@ -9,16 +9,10 @@
   "orientation": "portrait-primary",
   "icons": [
     {
-      "src": "/icon-192x192.png",
-      "sizes": "192x192",
+      "src": "/image/logomeme.png",
+      "sizes": "432x432",
       "type": "image/png",
-      "purpose": "any maskable"
-    },
-    {
-      "src": "/icon-512x512.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
     }
   ],
   "categories": ["finance", "productivity"],
@@ -29,14 +23,14 @@
       "short_name": "Thêm",
       "description": "Thêm giao dịch mới",
       "url": "/transactions?action=add",
-      "icons": [{ "src": "/icon-192x192.png", "sizes": "192x192" }]
+      "icons": [{ "src": "/image/logomeme.png", "sizes": "432x432" }]
     },
     {
       "name": "Xem báo cáo",
       "short_name": "Báo cáo",
       "description": "Xem báo cáo chi tiêu",
       "url": "/reports",
-      "icons": [{ "src": "/icon-192x192.png", "sizes": "192x192" }]
+      "icons": [{ "src": "/image/logomeme.png", "sizes": "432x432" }]
     }
   ],
   "share_target": {

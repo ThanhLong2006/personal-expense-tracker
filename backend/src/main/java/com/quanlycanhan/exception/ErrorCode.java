@@ -21,6 +21,7 @@ public enum ErrorCode {
     ACCOUNT_PENDING("ACCOUNT_PENDING", "Tài khoản chưa xác thực OTP"),
     INVALID_CREDENTIALS("INVALID_CREDENTIALS", "Email hoặc mật khẩu không đúng"),
     ACCOUNT_NOT_ACTIVATED("ACCOUNT_NOT_ACTIVATED", "Tài khoản chưa được kích hoạt. Vui lòng xác nhận OTP từ email."),
+    EMAIL_DELIVERY_FAILED("EMAIL_DELIVERY_FAILED", "Không thể gửi email lúc này. Vui lòng thử lại sau."),
 
     // Transaction
     TRANSACTION_NOT_FOUND("TRANSACTION_NOT_FOUND", "Không tìm thấy giao dịch"),

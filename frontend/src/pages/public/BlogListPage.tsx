@@ -618,7 +618,7 @@ export const BlogPage = (): JSX.Element => {
           className="overflow-hidden bg-sky-50"
         >
           <img
-            src="../../../image/banner-tin-tuc.png"
+            src="/image/banner-tin-tuc.png"
             alt="Minh họa việc lập kế hoạch và theo dõi tài chính cá nhân"
             loading="lazy"
             className="h-[750px] w-full object-cover object-center sm:h-[500px] lg:h-[750px]"

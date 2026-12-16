@@ -1,6 +1,8 @@
 import api from "./axios";
 
-export const getTransactions = async (params: any) => {
+export const getTransactions = async (
+  params: Record<string, string | number | boolean | undefined>
+) => {
   const res = await api.get("/transactions", { params });
   return res.data;
 };

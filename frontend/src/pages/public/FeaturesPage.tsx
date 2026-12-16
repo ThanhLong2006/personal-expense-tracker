@@ -1520,7 +1520,7 @@ export const FeaturesPage = (): JSX.Element => {
           <img
             className="h-[800px] w-full object-cover object-center sm:h-[500px] lg:h-[800px]"
             alt="MeMe expense management application promotion"
-            src="../../../image/banner4.png"
+            src="/image/banner4.png"
             loading="eager"
           />
         </section>

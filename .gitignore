@@ -27,6 +27,7 @@ yarn-error.log*
 .env.production.local
 .env.production
 .env.*
+!.env.example
 build/
 dist/
 coverage/

@@ -16,7 +16,6 @@ export default defineConfig(({ mode }) => {
       react(),
       VitePWA({
         registerType: 'autoUpdate',
-        includeAssets: ['favicon.ico', 'icon-192x192.png', 'icon-512x512.png'],
         manifest: {
           name: 'Quản Lý Chi Tiêu Cá Nhân',
           short_name: 'QLCTCN',
@@ -29,16 +28,10 @@ export default defineConfig(({ mode }) => {
           start_url: '/',
           icons: [
             {
-              src: '/icon-192x192.png',
-              sizes: '192x192',
+              src: '/image/logomeme.png',
+              sizes: '432x432',
               type: 'image/png',
-              purpose: 'any maskable'
-            },
-            {
-              src: '/icon-512x512.png',
-              sizes: '512x512',
-              type: 'image/png',
-              purpose: 'any maskable'
+              purpose: 'any'
             }
           ],
           shortcuts: [
@@ -47,19 +40,20 @@ export default defineConfig(({ mode }) => {
               short_name: 'Thêm',
               description: 'Thêm giao dịch mới',
               url: '/transactions?action=add',
-              icons: [{ src: '/icon-192x192.png', sizes: '192x192' }]
+              icons: [{ src: '/image/logomeme.png', sizes: '432x432' }]
             },
             {
               name: 'Xem báo cáo',
               short_name: 'Báo cáo',
               description: 'Xem báo cáo chi tiêu',
               url: '/reports',
-              icons: [{ src: '/icon-192x192.png', sizes: '192x192' }]
+              icons: [{ src: '/image/logomeme.png', sizes: '432x432' }]
             }
           ]
         },
         workbox: {
-          globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2}'],
+          globPatterns: ['**/*.{js,css,html,ico,png,jpg,jpeg,webp,svg,woff2}'],
+          globIgnores: ['**/image/banner-gioi-thieu.png'],
           runtimeCaching: [
             {
               urlPattern: /^https:\/\/api\./i,

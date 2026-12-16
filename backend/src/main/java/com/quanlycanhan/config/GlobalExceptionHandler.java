@@ -46,6 +46,8 @@ public class GlobalExceptionHandler {
             status = HttpStatus.UNAUTHORIZED;
         } else if (errorCode == ErrorCode.FORBIDDEN) {
             status = HttpStatus.FORBIDDEN;
+        } else if (errorCode == ErrorCode.EMAIL_DELIVERY_FAILED) {
+            status = HttpStatus.SERVICE_UNAVAILABLE;
         }
 
         return ResponseEntity.status(status)

@@ -50,6 +50,24 @@ import {
   Facebook,
 } from "lucide-react";
 
+interface LandingParticle {
+  id: number;
+  left: number;
+  top: number;
+  size: number;
+  duration: number;
+  delay: number;
+  moveX: number;
+  moveY: number;
+}
+
+interface ShootingStar {
+  id: number;
+  left: number;
+  top: number;
+  duration: number;
+}
+
 /**
  * Component LandingPage chính
  */
@@ -380,8 +398,8 @@ const LandingPage = () => {
 
   const leftFeatures = featuress.filter((f) => f.side === "left");
   const rightFeatures = featuress.filter((f) => f.side === "right");
-  const [particles, setParticles] = useState<Array<any>>([]);
-  const [shootingStars, setShootingStars] = useState<Array<any>>([]);
+  const [particles, setParticles] = useState<LandingParticle[]>([]);
+  const [shootingStars, setShootingStars] = useState<ShootingStar[]>([]);
   // Tạo các hạt sáng bay (particles) - nhiều hơn và di chuyển tự do
   useEffect(() => {
     const newParticles = Array.from({ length: 50 }, (_, i) => ({

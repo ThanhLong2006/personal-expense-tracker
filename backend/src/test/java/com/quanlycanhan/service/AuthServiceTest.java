@@ -113,6 +113,8 @@ class AuthServiceTest {
         when(otpService.isOtpEnabled()).thenReturn(true);
         when(otpService.generateOtp()).thenReturn("123456");
         when(userRepository.save(any(User.class))).thenReturn(testUser);
+        when(emailService.sendOtpEmail(eq(registerRequest.getEmail()), anyString()))
+                .thenReturn(new EmailService.EmailSendResult(true, null));
 
         // When
         assertDoesNotThrow(() -> authService.register(registerRequest));
@@ -121,6 +123,24 @@ class AuthServiceTest {
         verify(userRepository, times(1)).save(any(User.class));
         verify(otpService, times(1)).saveOtp(eq(registerRequest.getEmail()), anyString());
         verify(emailService, times(1)).sendOtpEmail(eq(registerRequest.getEmail()), anyString());
+    }
+
+    @Test
+    @DisplayName("Should fail registration when OTP email cannot be sent")
+    void testRegister_EmailDeliveryFails() {
+        when(userRepository.existsByEmail(registerRequest.getEmail())).thenReturn(false);
+        when(passwordEncoder.encode(registerRequest.getPassword())).thenReturn("encodedPassword");
+        when(otpService.isOtpEnabled()).thenReturn(true);
+        when(otpService.generateOtp()).thenReturn("123456");
+        when(emailService.sendOtpEmail(eq(registerRequest.getEmail()), anyString()))
+                .thenReturn(new EmailService.EmailSendResult(false, "SMTP is not configured"));
+
+        BusinessException exception = assertThrows(
+                BusinessException.class,
+                () -> authService.register(registerRequest));
+
+        assertEquals(ErrorCode.EMAIL_DELIVERY_FAILED, exception.getErrorCode());
+        verify(otpService).deleteOtp(registerRequest.getEmail());
     }
 
     @Test

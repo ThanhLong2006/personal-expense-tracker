@@ -28,7 +28,7 @@ interface AuthState {
   isAuthenticated: boolean;
   setAuth: (token: string, user: AuthUser, refreshToken?: string | null) => void;
   updateUser: (partial: Partial<AuthUser>) => void;
-  updateAccessToken: (token: string) => void;
+  updateAccessToken: (token: string, refreshToken?: string | null) => void;
   logout: () => void;
   isAdmin: () => boolean;
 }
@@ -46,7 +46,7 @@ export const useAuthStore = create<AuthState>()(
       user: null,
       isAuthenticated: false,
 
-      setAuth: (token: string, user: AuthUser, _refreshToken?: string | null) => {
+      setAuth: (token: string, user: AuthUser, refreshToken?: string | null) => {
         const normalizedUser: AuthUser = {
           ...user,
           avatarUrl: user.avatarUrl || user.avatar,
@@ -54,7 +54,7 @@ export const useAuthStore = create<AuthState>()(
         };
         set({
           token,
-          refreshToken: null,
+          refreshToken: refreshToken ?? null,
           user: normalizedUser,
           isAuthenticated: true,
         });
@@ -74,8 +74,11 @@ export const useAuthStore = create<AuthState>()(
         });
       },
 
-      updateAccessToken: (token: string) => {
-        set({ token });
+      updateAccessToken: (token: string, refreshToken?: string | null) => {
+        set((state) => ({
+          token,
+          refreshToken: refreshToken === undefined ? state.refreshToken : refreshToken,
+        }));
       },
 
       logout: () => {

@@ -1,5 +1,10 @@
 import { useEffect, useState } from 'react';
-import { isInstallable, showInstallPrompt, isInstalled } from '../utils/pwa';
+import {
+  isInstallable,
+  showInstallPrompt,
+  isInstalled,
+  type BeforeInstallPromptEvent,
+} from '../utils/pwa';
 
 /**
  * Component hiển thị prompt cài đặt PWA
@@ -29,7 +34,9 @@ export default function PWAInstallPrompt() {
     // Lắng nghe beforeinstallprompt event
     const handleBeforeInstallPrompt = (e: Event) => {
       e.preventDefault();
-      (window as any).deferredPrompt = e;
+      const installPromptEvent = e as BeforeInstallPromptEvent;
+      if (typeof installPromptEvent.prompt !== 'function') return;
+      window.deferredPrompt = installPromptEvent;
       
       // Hiển thị prompt sau 3 giây
       setTimeout(() => {

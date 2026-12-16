@@ -46,7 +46,7 @@ export const resolveSystemAssetUrl = (
     trimmed.startsWith("data:") ||
     trimmed.startsWith("blob:")
   ) {
-    return trimmed;
+    return resolveMediaUrl(trimmed) || fallback;
   }
   if (trimmed.startsWith("/api/") || trimmed.startsWith("api/")) {
     return resolveMediaUrl(trimmed.startsWith("/") ? trimmed : `/${trimmed}`) || fallback;

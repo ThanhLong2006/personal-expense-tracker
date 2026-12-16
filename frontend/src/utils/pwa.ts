@@ -2,6 +2,20 @@
  * PWA Utilities
  * Hàm tiện ích cho Progressive Web App
  */
+export interface BeforeInstallPromptEvent extends Event {
+  prompt: () => Promise<void>;
+  userChoice: Promise<{ outcome: 'accepted' | 'dismissed'; platform: string }>;
+}
+
+declare global {
+  interface Window {
+    deferredPrompt?: BeforeInstallPromptEvent;
+  }
+
+  interface Navigator {
+    standalone?: boolean;
+  }
+}
 
 /**
  * Kiểm tra xem app có thể cài đặt không
@@ -23,7 +37,7 @@ export const showInstallPrompt = async (): Promise<boolean> => {
   if (typeof window === 'undefined') return false;
 
   // Kiểm tra xem có beforeinstallprompt event không
-  const deferredPrompt = (window as any).deferredPrompt;
+  const deferredPrompt = window.deferredPrompt;
   
   if (!deferredPrompt) {
     console.log('PWA install prompt không khả dụng');
@@ -38,7 +52,7 @@ export const showInstallPrompt = async (): Promise<boolean> => {
     const { outcome } = await deferredPrompt.userChoice;
     
     // Xóa prompt
-    (window as any).deferredPrompt = null;
+    window.deferredPrompt = undefined;
     
     return outcome === 'accepted';
   } catch (error) {
@@ -58,7 +72,7 @@ export const isInstalled = (): boolean => {
   
   // Kiểm tra iOS (đã thêm vào home screen)
   const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
-  const isIOSStandalone = isIOS && (window.navigator as any).standalone === true;
+  const isIOSStandalone = isIOS && window.navigator.standalone === true;
   
   return isStandalone || isIOSStandalone;
 };

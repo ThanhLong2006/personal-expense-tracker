@@ -1,13 +1,13 @@
 // src/api/axios.ts
 import axios, { AxiosError, AxiosResponse, InternalAxiosRequestConfig } from 'axios'
 import { useAuthStore } from '../store/authStore'
-
-const baseURL = import.meta.env.VITE_API_URL || 'http://localhost:8085/api'
+import { API_BASE_URL } from '../config/api'
 
 const api = axios.create({
-  baseURL,
+  baseURL: API_BASE_URL,
   headers: { 'Content-Type': 'application/json' },
   timeout: 30000,
+  withCredentials: true,
 })
 
 // Gắn token
@@ -19,73 +19,76 @@ api.interceptors.request.use((config: InternalAxiosRequestConfig) => {
   return config
 })
 
-// Refresh token – Dùng HttpOnly Cookie (nếu được bật ở backend)
-// Khi dùng HttpOnly Cookie, trình duyệt sẽ tự gởi cookie đính kèm nhờ withCredentials: true
-let isRefreshing = false
-let refreshSubscribers: ((token: string) => void)[] = []
-
-const subscribeTokenRefresh = (cb: (token: string) => void) => {
-  refreshSubscribers.push(cb)
+interface RefreshTokenResponse {
+  data?: {
+    token?: string
+    refreshToken?: string | null
+  }
+  token?: string
+  refreshToken?: string | null
 }
 
-const onRefreshed = (token: string) => {
-  refreshSubscribers.forEach(cb => cb(token))
-  refreshSubscribers = []
+interface RetryableRequestConfig extends InternalAxiosRequestConfig {
+  _retry?: boolean
 }
 
-api.defaults.withCredentials = true // Cần thiết để gửi/nhận cookie qua CORS
+let refreshPromise: Promise<string> | null = null
+
+const refreshAccessToken = async (): Promise<string> => {
+  const refreshToken = useAuthStore.getState().refreshToken
+  const response = await axios.post<RefreshTokenResponse>(
+    `${API_BASE_URL}/auth/refresh`,
+    null,
+    {
+      params: refreshToken ? { refreshToken } : undefined,
+      withCredentials: true,
+    }
+  )
+
+  const tokenData = response.data?.data ?? response.data
+  if (!tokenData?.token) {
+    throw new Error('Refresh response did not contain an access token')
+  }
+
+  useAuthStore.getState().updateAccessToken(tokenData.token, tokenData.refreshToken)
+  return tokenData.token
+}
 
 api.interceptors.response.use(
   (response: AxiosResponse) => response,
   async (error: AxiosError) => {
-    const originalConfig = error.config as InternalAxiosRequestConfig & { _retry?: boolean }
+    const originalConfig = error.config as RetryableRequestConfig | undefined
+    const requestUrl = originalConfig?.url ?? ''
+    const isAuthEndpoint = /\/auth\/(?:login|refresh)(?:[/?]|$)/.test(requestUrl)
 
-    if (error.response?.status === 401 && originalConfig && !originalConfig._retry) {
-      if (isRefreshing) {
-        return new Promise(resolve => {
-          subscribeTokenRefresh((token: string) => {
-            originalConfig.headers.setAuthorization(`Bearer ${token}`)
-            resolve(api(originalConfig))
-          })
-        })
-      }
-
-      originalConfig._retry = true
-      isRefreshing = true
-
-      // Khi dùng HttpOnly Cookie, backend sẽ lấy tokens từ cookie. 
-      // Tuy nhiên interface vẫn hỗ trợ gửi token qua params để tương thích ngược.
-      const refreshToken = useAuthStore.getState().refreshToken
-
-      try {
-        const res = await axios.post<{ data?: { token?: string }; token?: string }>(
-          `${baseURL}/auth/refresh`,
-          null,
-          {
-            params: refreshToken ? { refreshToken } : {}, // Gửi nếu có (localStorage), nếu không backend sẽ tự tìm trong Cookie
-            withCredentials: true
-          }
-        )
-
-        const newToken = res.data?.data?.token || res.data?.token
-        if (newToken) {
-          useAuthStore.getState().updateAccessToken(newToken)
-          originalConfig.headers.setAuthorization(`Bearer ${newToken}`)
-          onRefreshed(newToken)
-          isRefreshing = false
-          return api(originalConfig)
-        }
-      } catch (err) {
-        console.error('Refresh token failed:', err)
-      }
-
-      // Thất bại hoàn toàn → logout
-      isRefreshing = false
-      useAuthStore.getState().logout()
+    if (
+      error.response?.status !== 401 ||
+      !originalConfig ||
+      originalConfig._retry ||
+      isAuthEndpoint
+    ) {
       return Promise.reject(error)
     }
 
-    return Promise.reject(error)
+    originalConfig._retry = true
+    if (!refreshPromise) {
+      refreshPromise = refreshAccessToken()
+        .catch((refreshError: unknown) => {
+          useAuthStore.getState().logout()
+          throw refreshError
+        })
+        .finally(() => {
+          refreshPromise = null
+        })
+    }
+
+    try {
+      const newToken = await refreshPromise
+      originalConfig.headers.setAuthorization(`Bearer ${newToken}`)
+      return api(originalConfig)
+    } catch {
+      return Promise.reject(error)
+    }
   }
 )
 

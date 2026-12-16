@@ -1,13 +1,11 @@
 package com.quanlycanhan.service;
 
-import jakarta.mail.MessagingException;
 import jakarta.mail.internet.MimeMessage;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.MimeMessageHelper;
-import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 
 /**
@@ -33,15 +31,12 @@ public class EmailService {
     private boolean otpEnabled;
 
     /**
-     * Gửi OTP qua email
-     * - Async để không block request
+     * Gửi OTP qua email và trả về kết quả để không xác nhận đăng ký khi email chưa được gửi.
      */
-    @Async
-    public void sendOtpEmail(String toEmail, String otp) {
-        // Nếu OTP bị tắt hoặc chưa cấu hình email gửi, bỏ qua
+    public EmailSendResult sendOtpEmail(String toEmail, String otp) {
         if (!otpEnabled || fromEmail == null || fromEmail.trim().isEmpty()) {
-            log.warn("Bỏ qua gửi email OTP tới {} (otpEnabled={}, mailConfigured={})", toEmail, otpEnabled, fromEmail != null && !fromEmail.trim().isEmpty());
-            return;
+            log.warn("OTP email was not sent because SMTP is not configured or OTP is disabled");
+            return new EmailSendResult(false, "SMTP email delivery is not configured");
         }
 
         try {
@@ -57,19 +52,20 @@ public class EmailService {
             helper.setText(htmlContent, true);
 
             mailSender.send(message);
+            return new EmailSendResult(true, null);
         } catch (Exception e) {
-            log.warn("Không thể gửi email OTP tới {}: {}", toEmail, e.getMessage());
+            log.warn("Unable to send OTP email: {}", e.getMessage());
+            return new EmailSendResult(false, "Email delivery failed");
         }
     }
 
     /**
      * Gửi link reset password
      */
-    @Async
-    public void sendResetPasswordEmail(String toEmail, String resetToken) {
+    public EmailSendResult sendResetPasswordEmail(String toEmail, String resetToken) {
         if (fromEmail == null || fromEmail.trim().isEmpty()) {
-            log.warn("Bỏ qua gửi email reset password tới {} (chưa cấu hình spring.mail.username)", toEmail);
-            return;
+            log.warn("Password reset email was not sent because SMTP is not configured");
+            return new EmailSendResult(false, "SMTP email delivery is not configured");
         }
         try {
             MimeMessage message = mailSender.createMimeMessage();
@@ -87,8 +83,10 @@ public class EmailService {
             helper.setText(htmlContent, true);
 
             mailSender.send(message);
+            return new EmailSendResult(true, null);
         } catch (Exception e) {
-            log.warn("Không thể gửi email reset password tới {}: {}", toEmail, e.getMessage());
+            log.warn("Unable to send password reset email: {}", e.getMessage());
+            return new EmailSendResult(false, "Email delivery failed");
         }
     }
 
