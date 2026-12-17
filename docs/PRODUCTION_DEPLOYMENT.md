@@ -6,7 +6,7 @@
 - Trên backend, đặt `CORS_ALLOWED_ORIGINS=https://personal-expense-tracker-9ya.pages.dev`.
 - Vì Pages và tunnel là hai site khác nhau, đặt `USE_HTTP_ONLY_COOKIE=true`, `COOKIE_SECURE=true`, `COOKIE_SAME_SITE=None`; để `COOKIE_DOMAIN` trống để cookie chỉ thuộc host API.
 - URL `trycloudflare.com` của quick tunnel có thể đổi. Khi đổi URL, cập nhật `VITE_API_URL` ở Pages và build lại.
-- Đăng ký yêu cầu gửi OTP thành công. Cấu hình `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD` và `OTP_ENABLED=true` trong môi trường Backend; nếu gửi email lỗi, API trả lỗi thay vì để tài khoản PENDING không nhận được OTP.
+- Đăng ký yêu cầu gửi OTP thành công. Cấu hình `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM` và `OTP_ENABLED=true` trong môi trường Backend. `MAIL_FROM` phải là địa chỉ gửi đã xác minh với dịch vụ SMTP; với SendGrid, `MAIL_USERNAME=apikey` là thông tin đăng nhập, không phải địa chỉ người gửi. Nếu gửi email lỗi, API trả lỗi thay vì để tài khoản PENDING không nhận được OTP.
 - `backend/uploads` được bind mount vào `/app/uploads` trong Docker Compose để giữ file cục bộ qua lần recreate container. Không đổi/xóa thư mục hoặc volume này khi cập nhật Backend. Nếu chạy nhiều backend hoặc cần lưu trữ ngoài máy chủ, chuyển sang S3 tương thích và sao lưu ảnh hiện có trước khi migrate.
 - Với Tunnel chạy trực tiếp trên Windows host, dùng `docker-compose.override.yml` đã giới hạn các port ở `127.0.0.1` và cấu hình Tunnel origin là `http://localhost:8085`. Cấu hình Tunnel hiện tại không có trong workspace nên cần kiểm tra origin trong dashboard/config của Cloudflare trước khi áp dụng; MySQL/Redis/monitoring không nên lắng nghe trên giao diện mạng bên ngoài.
 
@@ -43,7 +43,7 @@
 ## 3. Email
 
 - [ ] **AWS SES / SendGrid**: Không dùng Gmail cá nhân (giới hạn, spam)
-- [ ] Set `MAIL_HOST`, `MAIL_USERNAME`, `MAIL_PASSWORD` cho dịch vụ đã chọn
+- [ ] Set `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD` và `MAIL_FROM` cho dịch vụ đã chọn; xác minh địa chỉ người gửi với nhà cung cấp
 
 ## 4. Cảnh báo (Alertmanager)
 

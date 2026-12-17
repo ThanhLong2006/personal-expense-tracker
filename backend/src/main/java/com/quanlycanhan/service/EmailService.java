@@ -1,6 +1,8 @@
 package com.quanlycanhan.service;
 
 import jakarta.mail.internet.MimeMessage;
+import jakarta.mail.internet.AddressException;
+import jakarta.mail.internet.InternetAddress;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -21,8 +23,14 @@ public class EmailService {
 
     private final JavaMailSender mailSender;
 
-    @Value("${spring.mail.username:}")
+    @Value("${app.mail.from:}")
     private String fromEmail;
+
+    @Value("${spring.mail.username:}")
+    private String smtpUsername;
+
+    @Value("${spring.mail.password:}")
+    private String smtpPassword;
 
     @org.springframework.beans.factory.annotation.Value("${app.frontend-url:http://localhost:5173}")
     private String frontendUrl;
@@ -34,8 +42,12 @@ public class EmailService {
      * Gửi OTP qua email và trả về kết quả để không xác nhận đăng ký khi email chưa được gửi.
      */
     public EmailSendResult sendOtpEmail(String toEmail, String otp) {
-        if (!otpEnabled || fromEmail == null || fromEmail.trim().isEmpty()) {
-            log.warn("OTP email was not sent because SMTP is not configured or OTP is disabled");
+        if (!otpEnabled) {
+            log.warn("OTP email was not sent because OTP is disabled");
+            return new EmailSendResult(false, "OTP is disabled");
+        }
+        if (!isSmtpConfigured()) {
+            log.warn("OTP email was not sent because SMTP credentials or MAIL_FROM are missing");
             return new EmailSendResult(false, "SMTP email delivery is not configured");
         }
 
@@ -43,7 +55,7 @@ public class EmailService {
             MimeMessage message = mailSender.createMimeMessage();
             MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
 
-            helper.setFrom(fromEmail);
+            helper.setFrom(fromEmail.trim());
             helper.setTo(toEmail);
             helper.setSubject("Mã OTP xác thực tài khoản - Quản Lý Chi Tiêu Cá Nhân");
 
@@ -54,7 +66,7 @@ public class EmailService {
             mailSender.send(message);
             return new EmailSendResult(true, null);
         } catch (Exception e) {
-            log.warn("Unable to send OTP email: {}", e.getMessage());
+            log.warn("Unable to send OTP email due to an SMTP error", e);
             return new EmailSendResult(false, "Email delivery failed");
         }
     }
@@ -63,15 +75,15 @@ public class EmailService {
      * Gửi link reset password
      */
     public EmailSendResult sendResetPasswordEmail(String toEmail, String resetToken) {
-        if (fromEmail == null || fromEmail.trim().isEmpty()) {
-            log.warn("Password reset email was not sent because SMTP is not configured");
+        if (!isSmtpConfigured()) {
+            log.warn("Password reset email was not sent because SMTP credentials or MAIL_FROM are missing");
             return new EmailSendResult(false, "SMTP email delivery is not configured");
         }
         try {
             MimeMessage message = mailSender.createMimeMessage();
             MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
 
-            helper.setFrom(fromEmail);
+            helper.setFrom(fromEmail.trim());
             helper.setTo(toEmail);
             helper.setSubject("Đặt lại mật khẩu - Quản Lý Chi Tiêu Cá Nhân");
 
@@ -85,7 +97,7 @@ public class EmailService {
             mailSender.send(message);
             return new EmailSendResult(true, null);
         } catch (Exception e) {
-            log.warn("Unable to send password reset email: {}", e.getMessage());
+            log.warn("Unable to send password reset email due to an SMTP error", e);
             return new EmailSendResult(false, "Email delivery failed");
         }
     }
@@ -94,6 +106,23 @@ public class EmailService {
      * Kết quả gửi email đồng bộ
      */
     public record EmailSendResult(boolean sent, String errorMessage) {}
+
+    private boolean isSmtpConfigured() {
+        if (!hasText(smtpUsername) || !hasText(smtpPassword) || !hasText(fromEmail)) {
+            return false;
+        }
+        try {
+            InternetAddress sender = new InternetAddress(fromEmail.trim(), true);
+            sender.validate();
+            return true;
+        } catch (AddressException e) {
+            return false;
+        }
+    }
+
+    private boolean hasText(String value) {
+        return value != null && !value.isBlank();
+    }
 
     /**
      * Gửi email phản hồi liên hệ từ Website về Gmail người gửi (đồng bộ để trả trạng thái cho Admin)
@@ -108,15 +137,15 @@ public class EmailService {
         if (toEmail == null || toEmail.trim().isEmpty()) {
             return new EmailSendResult(false, "Địa chỉ email người nhận không hợp lệ");
         }
-        if (fromEmail == null || fromEmail.trim().isEmpty()) {
-            log.warn("Không thể gửi email phản hồi tới {} vì chưa cấu hình MAIL_USERNAME", toEmail);
-            return new EmailSendResult(false, "Máy chủ chưa cấu hình MAIL_USERNAME/MAIL_PASSWORD để gửi Gmail");
+        if (!isSmtpConfigured()) {
+            log.warn("Không thể gửi email phản hồi tới {} vì chưa cấu hình SMTP hoặc MAIL_FROM", toEmail);
+            return new EmailSendResult(false, "Máy chủ chưa cấu hình SMTP và MAIL_FROM");
         }
         try {
             MimeMessage message = mailSender.createMimeMessage();
             MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
 
-            helper.setFrom(fromEmail);
+            helper.setFrom(fromEmail.trim());
             helper.setTo(toEmail.trim());
             helper.setSubject("Phản hồi từ Quản Lý Chi Tiêu Cá Nhân: " + (originalSubject != null ? originalSubject : "Hỗ trợ"));
 
@@ -167,7 +196,7 @@ public class EmailService {
             mailSender.send(message);
             return new EmailSendResult(true, null);
         } catch (Exception e) {
-            log.warn("Lỗi gửi email phản hồi tới {}: {}", toEmail, e.getMessage());
+            log.warn("Lỗi SMTP khi gửi email phản hồi tới {}", toEmail, e);
             return new EmailSendResult(false, e.getMessage());
         }
     }

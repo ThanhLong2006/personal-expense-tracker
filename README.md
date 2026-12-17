@@ -56,7 +56,8 @@ Sau khi chạy:
 
 - Các biến quan trọng (set qua `.env` hoặc biến môi trường):
   - `JWT_SECRET` — khóa JWT (tối thiểu 32 ký tự). Generate: `openssl rand -base64 48`
-  - `MAIL_USERNAME` / `MAIL_PASSWORD` — SMTP (dùng AWS SES, SendGrid cho production)
+  - `MAIL_USERNAME` / `MAIL_PASSWORD` — thông tin xác thực SMTP (SendGrid dùng username `apikey`)
+  - `MAIL_FROM` — địa chỉ gửi đã xác minh với nhà cung cấp; không dùng SMTP username làm email người gửi
   - `CORS_ALLOWED_ORIGINS` — chỉ domain chính thức khi production
   - `FILE_STORAGE_PROVIDER` — `s3` cho production (thay vì `local`)
   - `OTP_ENABLED` — bật/tắt OTP (false để test nhanh)
