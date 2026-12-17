@@ -1,4 +1,5 @@
 import { useState, useMemo } from "react";
+import { useTranslation } from "react-i18next";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { motion, AnimatePresence } from "framer-motion";
 import { format } from "date-fns";
@@ -30,6 +31,7 @@ import CategoryIcon, { AVAILABLE_CATEGORY_ICONS } from "../../components/categor
 import CategorySelector from "../../components/categories/CategorySelector";
 
 const AdminCategoriesPage = () => {
+  const { t } = useTranslation();
   const [page, setPage] = useState(0);
   const [size, setSize] = useState(20);
   const [search, setSearch] = useState("");
@@ -97,7 +99,7 @@ const AdminCategoriesPage = () => {
   const createMutation = useMutation({
     mutationFn: createCategory,
     onSuccess: () => {
-      toast.success("Tạo danh mục có sẵn cho người dùng thành công!");
+      toast.success(t("admin.categoryCreated"));
       setShowAddModal(false);
       resetForm();
       invalidateAll();
@@ -105,7 +107,7 @@ const AdminCategoriesPage = () => {
     onError: (err: unknown) => {
       const msg =
         (err as { response?: { data?: { message?: string } } })?.response?.data?.message ||
-        "Lỗi tạo danh mục";
+        t("admin.categoryCreateFailed");
       toast.error(msg);
     },
   });
@@ -114,7 +116,7 @@ const AdminCategoriesPage = () => {
     mutationFn: ({ id, data }: { id: number; data: Partial<Category> }) =>
       updateCategory(id, data),
     onSuccess: () => {
-      toast.success("Cập nhật danh mục thành công!");
+      toast.success(t("admin.categoryUpdated"));
       setShowEditModal(false);
       setEditingCategory(null);
       invalidateAll();
@@ -122,7 +124,7 @@ const AdminCategoriesPage = () => {
     onError: (err: unknown) => {
       const msg =
         (err as { response?: { data?: { message?: string } } })?.response?.data?.message ||
-        "Lỗi cập nhật danh mục";
+        t("admin.categoryUpdateFailed");
       toast.error(msg);
     },
   });
@@ -130,7 +132,7 @@ const AdminCategoriesPage = () => {
   const deleteMutation = useMutation({
     mutationFn: deleteCategory,
     onSuccess: () => {
-      toast.success("Đã xóa danh mục!");
+      toast.success(t("admin.categoryDeleted"));
       setShowDeleteModal(false);
       setEditingCategory(null);
       invalidateAll();
@@ -138,7 +140,7 @@ const AdminCategoriesPage = () => {
     onError: (err: unknown) => {
       const msg =
         (err as { response?: { data?: { message?: string } } })?.response?.data?.message ||
-        "Lỗi xóa danh mục";
+        t("admin.categoryDeleteFailed");
       toast.error(msg);
     },
   });
@@ -176,7 +178,7 @@ const AdminCategoriesPage = () => {
       <div className="flex items-center justify-center h-96">
         <div className="text-center">
           <div className="text-6xl mb-4">😕</div>
-          <h2 className="text-2xl font-bold mb-2">Lỗi tải dữ liệu</h2>
+          <h2 className="text-2xl font-bold mb-2">{t("admin.loadDataFailed")}</h2>
           <p className="text-slate-600">{(error as Error).message}</p>
         </div>
       </div>
@@ -189,7 +191,7 @@ const AdminCategoriesPage = () => {
       <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 pt-2">
         <div>
           <h1 className="text-2xl sm:text-3xl font-bold mb-1 text-slate-800 dark:text-white tracking-tight">
-            Quản lý Danh mục hệ thống
+            {t("admin.categoryManagement")}
           </h1>
           <div className="flex items-center gap-2">
             <span className="relative flex h-2 w-2">
@@ -197,9 +199,9 @@ const AdminCategoriesPage = () => {
               <span className="relative inline-flex rounded-full h-2 w-2 bg-teal-500"></span>
             </span>
             <span className="text-xs sm:text-[13px] font-medium text-slate-400">
-              Danh mục Admin tạo sẽ tự động đồng bộ sang mọi tài khoản User; danh mục riêng của User không hiển thị tại đây (
+              {t("admin.categoryManagementDescription")} (
               <strong className="text-slate-600 dark:text-slate-200">
-                {categoriesData?.totalElements || 0} danh mục
+                {categoriesData?.totalElements || 0} {t("admin.categories").toLowerCase()}
               </strong>
               )
             </span>
@@ -217,7 +219,7 @@ const AdminCategoriesPage = () => {
                   : "text-slate-600 dark:text-slate-300"
               }`}
             >
-              <FaThLarge size={12} /> Thẻ (giống User)
+              <FaThLarge size={12} /> {t("admin.cards")}
             </button>
             <button
               type="button"
@@ -228,7 +230,7 @@ const AdminCategoriesPage = () => {
                   : "text-slate-600 dark:text-slate-300"
               }`}
             >
-              <FaList size={12} /> Bảng
+              <FaList size={12} /> {t("admin.table")}
             </button>
           </div>
 
@@ -238,7 +240,7 @@ const AdminCategoriesPage = () => {
             className="btn border-none bg-[#0EA5E9] hover:bg-[#0284C7] text-white gap-2 shadow-md"
           >
             <FaPlus size={14} />
-            <span className="font-bold">Thêm danh mục có sẵn</span>
+            <span className="font-bold">{t("admin.addSystemCategory")}</span>
           </button>
         </div>
       </div>
@@ -251,10 +253,10 @@ const AdminCategoriesPage = () => {
           </div>
           <div>
             <h3 className="text-base font-bold text-slate-800 dark:text-white">
-              Bộ lọc tìm kiếm
+              {t("admin.searchFilters")}
             </h3>
             <p className="text-xs text-slate-500 dark:text-slate-400">
-              Lọc danh mục hệ thống hiển thị cho toàn bộ người dùng
+              {t("admin.categoryFilterDescription")}
             </p>
           </div>
         </div>
@@ -262,14 +264,14 @@ const AdminCategoriesPage = () => {
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <div>
             <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5">
-              Tìm kiếm
+              {t("common.search")}
             </label>
             <div className="relative">
               <FaSearch className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
               <input
                 type="text"
                 className="w-full pl-10 pr-4 py-2.5 border-2 border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:border-teal-500 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100"
-                placeholder="Tìm theo tên danh mục..."
+                placeholder={t("admin.categorySearchPlaceholder")}
                 value={search}
                 onChange={(e) => {
                   setSearch(e.target.value);
@@ -280,7 +282,7 @@ const AdminCategoriesPage = () => {
           </div>
           <div>
             <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5">
-              Loại
+              {t("admin.type")}
             </label>
             <select
               className="w-full px-4 py-2.5 border-2 border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:border-teal-500 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100"
@@ -290,14 +292,14 @@ const AdminCategoriesPage = () => {
                 setPage(0);
               }}
             >
-              <option value="all">Tất cả</option>
-              <option value="income">Thu nhập</option>
-              <option value="expense">Chi tiêu</option>
+              <option value="all">{t("admin.all")}</option>
+              <option value="income">{t("admin.income")}</option>
+              <option value="expense">{t("admin.expense")}</option>
             </select>
           </div>
           <div>
             <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5">
-              Số lượng / trang
+              {t("admin.itemsPerPage")}
             </label>
             <select
               className="w-full px-4 py-2.5 border-2 border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:border-teal-500 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100"
@@ -326,14 +328,14 @@ const AdminCategoriesPage = () => {
           <div className="flex flex-col items-center justify-center h-64">
             <FaFolder className="text-5xl text-slate-300 mb-4" />
             <h3 className="text-xl font-bold text-slate-700 dark:text-slate-200 mb-2">
-              Không có danh mục nào
+              {t("admin.noCategories")}
             </h3>
             <button
               type="button"
               onClick={handleAdd}
               className="btn border-none bg-[#0EA5E9] hover:bg-[#0284C7] text-white gap-2 mt-2"
             >
-              <FaPlus /> Thêm danh mục đầu tiên
+              <FaPlus /> {t("admin.addFirstCategory")}
             </button>
           </div>
         ) : viewMode === "grid" ? (
@@ -354,7 +356,7 @@ const AdminCategoriesPage = () => {
                   >
                     {category.systemDefault ? (
                       <>
-                        <FaShieldAlt size={9} /> Hệ thống
+                        <FaShieldAlt size={9} /> {t("admin.system")}
                       </>
                     ) : (
                       <>
@@ -368,7 +370,7 @@ const AdminCategoriesPage = () => {
                       type="button"
                       onClick={() => handleEdit(category)}
                       className="w-7 h-7 rounded-lg bg-blue-50 dark:bg-blue-950/50 hover:bg-blue-100 flex items-center justify-center text-blue-600 dark:text-blue-400"
-                      title="Sửa"
+                      title={t("common.edit")}
                     >
                       <FaEdit size={12} />
                     </button>
@@ -376,7 +378,7 @@ const AdminCategoriesPage = () => {
                       type="button"
                       onClick={() => handleDelete(category)}
                       className="w-7 h-7 rounded-lg bg-red-50 dark:bg-red-950/50 hover:bg-red-100 flex items-center justify-center text-red-600 dark:text-red-400"
-                      title="Xóa"
+                      title={t("common.delete")}
                     >
                       <FaTrash size={12} />
                     </button>
@@ -401,7 +403,7 @@ const AdminCategoriesPage = () => {
                           : "bg-red-100 dark:bg-red-900/50 text-red-700 dark:text-red-300"
                       }`}
                     >
-                      {category.type === "income" ? "Thu nhập" : "Chi tiêu"}
+                      {category.type === "income" ? t("admin.income") : t("admin.expense")}
                     </span>
                     <h3 className="font-semibold text-slate-800 dark:text-slate-100 text-sm truncate">
                       {category.name}
@@ -426,22 +428,22 @@ const AdminCategoriesPage = () => {
                     ID
                   </th>
                   <th className="px-4 py-3 text-left text-xs font-bold text-slate-500 uppercase">
-                    Danh mục
+                    {t("admin.category")}
                   </th>
                   <th className="px-4 py-3 text-left text-xs font-bold text-slate-500 uppercase">
-                    Loại
+                    {t("admin.type")}
                   </th>
                   <th className="px-4 py-3 text-left text-xs font-bold text-slate-500 uppercase">
-                    Phạm vi
+                    {t("admin.scope")}
                   </th>
                   <th className="px-4 py-3 text-left text-xs font-bold text-slate-500 uppercase">
-                    Người tạo
+                    {t("admin.createdBy")}
                   </th>
                   <th className="px-4 py-3 text-left text-xs font-bold text-slate-500 uppercase">
-                    Ngày tạo
+                    {t("admin.createdDate")}
                   </th>
                   <th className="px-4 py-3 text-left text-xs font-bold text-slate-500 uppercase">
-                    Thao tác
+                    {t("admin.actions")}
                   </th>
                 </tr>
               </thead>
@@ -481,7 +483,7 @@ const AdminCategoriesPage = () => {
                             : "bg-red-100 text-red-700"
                         }`}
                       >
-                        {category.type === "income" ? "Thu nhập" : "Chi tiêu"}
+                        {category.type === "income" ? t("admin.income") : t("admin.expense")}
                       </span>
                     </td>
                     <td className="px-4 py-3">
@@ -494,11 +496,11 @@ const AdminCategoriesPage = () => {
                       >
                         {category.systemDefault ? (
                           <>
-                            <FaShieldAlt /> Có sẵn (All Users)
+                            <FaShieldAlt /> {t("admin.availableForAllUsers")}
                           </>
                         ) : (
                           <>
-                            <FaUser /> Riêng User
+                            <FaUser /> {t("admin.userPrivate")}
                           </>
                         )}
                       </span>
@@ -512,7 +514,7 @@ const AdminCategoriesPage = () => {
                           User #{category.userId}
                         </Link>
                       ) : (
-                        <span className="text-slate-400 italic">Hệ thống</span>
+                        <span className="text-slate-400 italic">{t("admin.system")}</span>
                       )}
                     </td>
                     <td className="px-4 py-3 text-sm text-slate-500">
@@ -524,7 +526,7 @@ const AdminCategoriesPage = () => {
                           type="button"
                           onClick={() => handleEdit(category)}
                           className="w-8 h-8 rounded-lg bg-blue-100 hover:bg-blue-200 flex items-center justify-center text-blue-600"
-                          title="Sửa"
+                          title={t("common.edit")}
                         >
                           <FaEdit size={14} />
                         </button>
@@ -532,7 +534,7 @@ const AdminCategoriesPage = () => {
                           type="button"
                           onClick={() => handleDelete(category)}
                           className="w-8 h-8 rounded-lg bg-red-100 hover:bg-red-200 flex items-center justify-center text-red-600"
-                          title="Xóa"
+                          title={t("common.delete")}
                         >
                           <FaTrash size={14} />
                         </button>
@@ -549,7 +551,7 @@ const AdminCategoriesPage = () => {
         {categoriesData && categoriesData.totalPages > 1 && (
           <div className="flex items-center justify-between pt-6 mt-6 border-t border-slate-200 dark:border-slate-700">
             <div className="text-sm text-slate-500">
-              Trang {page + 1} / {categoriesData.totalPages} ({categoriesData.totalElements} mục)
+              {t("admin.page")} {page + 1} / {categoriesData.totalPages} ({categoriesData.totalElements} {t("admin.items")})
             </div>
             <div className="flex items-center gap-2">
               <button
@@ -558,7 +560,7 @@ const AdminCategoriesPage = () => {
                 onClick={() => setPage((p) => Math.max(0, p - 1))}
                 disabled={page === 0}
               >
-                Trước
+                {t("admin.previous")}
               </button>
               <button
                 type="button"
@@ -568,7 +570,7 @@ const AdminCategoriesPage = () => {
                 }
                 disabled={page >= categoriesData.totalPages - 1}
               >
-                Sau
+                {t("admin.next")}
               </button>
             </div>
           </div>
@@ -589,10 +591,10 @@ const AdminCategoriesPage = () => {
                 <div className="flex items-center justify-between">
                   <div>
                     <h2 className="text-xl font-bold">
-                      {showEditModal ? "Cập nhật danh mục" : "Thêm danh mục có sẵn"}
+                      {showEditModal ? t("admin.updateCategory") : t("admin.addSystemCategory")}
                     </h2>
                     <p className="text-xs text-slate-500 dark:text-slate-400">
-                      Sử dụng cùng bộ biểu tượng và giao diện hiển thị bên phía người dùng
+                      {t("admin.categoryModalDescription")}
                     </p>
                   </div>
                   <button
@@ -610,19 +612,19 @@ const AdminCategoriesPage = () => {
 
                 <div>
                   <label className="block text-sm font-semibold mb-1.5">
-                    Tên danh mục *
+                    {t("admin.categoryName")} *
                   </label>
                   <input
                     type="text"
                     className="w-full px-4 py-3 border-2 border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 rounded-xl focus:outline-none focus:border-[#00C4B4]"
                     value={formData.name}
                     onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                    placeholder="VD: Ăn uống, Di chuyển, Tiền lương..."
+                    placeholder={t("admin.categoryNamePlaceholder")}
                   />
                 </div>
 
                 <div>
-                  <label className="block text-sm font-semibold mb-1.5">Loại danh mục *</label>
+                  <label className="block text-sm font-semibold mb-1.5">{t("admin.categoryType")} *</label>
                   <div className="grid grid-cols-2 gap-3">
                     <button
                       type="button"
@@ -640,7 +642,7 @@ const AdminCategoriesPage = () => {
                           : "border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300"
                       }`}
                     >
-                      Chi tiêu
+                      {t("admin.expense")}
                     </button>
                     <button
                       type="button"
@@ -658,14 +660,14 @@ const AdminCategoriesPage = () => {
                           : "border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300"
                       }`}
                     >
-                      Thu nhập
+                      {t("admin.income")}
                     </button>
                   </div>
                 </div>
 
                 <div>
                   <label className="block text-sm font-semibold mb-1.5">
-                    Danh mục cha (không bắt buộc)
+                    {t("admin.parentCategoryOptional")}
                   </label>
                   <CategorySelector
                     categories={allCategories}
@@ -675,7 +677,7 @@ const AdminCategoriesPage = () => {
                     excludeIds={editingCategory ? [editingCategory.id] : []}
                     onlyParents
                     allowNone
-                    noneLabel="Không có (Danh mục gốc)"
+                    noneLabel={t("admin.noParentCategory")}
                     allowCreate={false}
                     allowDelete={false}
                   />
@@ -683,7 +685,7 @@ const AdminCategoriesPage = () => {
 
                 {/* Bộ chọn biểu tượng đồng nhất với User */}
                 <div>
-                  <label className="block text-sm font-semibold mb-2">Chọn biểu tượng</label>
+                  <label className="block text-sm font-semibold mb-2">{t("admin.chooseIcon")}</label>
                   <div className="grid grid-cols-6 sm:grid-cols-8 gap-2 max-h-44 overflow-y-auto p-3 bg-slate-50 dark:bg-slate-900 rounded-xl border-2 border-slate-200 dark:border-slate-700">
                     {AVAILABLE_CATEGORY_ICONS.map((ic) => {
                       const IconComp = ic.component;
@@ -707,27 +709,27 @@ const AdminCategoriesPage = () => {
                 </div>
 
                 <div>
-                  <label className="block text-sm font-semibold mb-1.5">Mô tả</label>
+                  <label className="block text-sm font-semibold mb-1.5">{t("admin.description")}</label>
                   <textarea
                     rows={2}
                     className="w-full px-4 py-2.5 border-2 border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 rounded-xl focus:outline-none focus:border-[#00C4B4] resize-none"
                     value={formData.description}
                     onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-                    placeholder="Mô tả danh mục..."
+                    placeholder={t("admin.categoryDescriptionPlaceholder")}
                   />
                 </div>
 
                 <div className="flex items-center justify-between p-4 bg-teal-50/70 dark:bg-teal-950/30 rounded-xl border border-teal-200 dark:border-teal-800">
                   <div>
                     <p className="font-semibold text-sm text-teal-800 dark:text-teal-200 flex items-center gap-1.5">
-                      <FaShieldAlt /> Tự động hiển thị cho tất cả User
+                      <FaShieldAlt /> {t("admin.visibleToAllUsers")}
                     </p>
                     <p className="text-xs text-teal-700/80 dark:text-teal-300/80 mt-0.5">
-                      Mọi danh mục do Admin tạo bắt buộc đồng bộ và hiển thị trong mục Danh mục của người dùng.
+                      {t("admin.systemCategorySyncDescription")}
                     </p>
                   </div>
                   <span className="px-2.5 py-1 rounded-full text-xs font-bold bg-teal-500 text-white shrink-0">
-                    Bắt buộc
+                    {t("admin.required")}
                   </span>
                 </div>
 
@@ -741,14 +743,14 @@ const AdminCategoriesPage = () => {
                     }}
                     className="flex-1 px-4 py-3 border-2 border-slate-200 dark:border-slate-700 rounded-xl font-medium"
                   >
-                    Hủy
+                    {t("common.cancel")}
                   </button>
                   <button
                     type="button"
                     disabled={createMutation.isPending || updateMutation.isPending}
                     onClick={() => {
                       if (!formData.name.trim()) {
-                        toast.error("Vui lòng nhập tên danh mục");
+                        toast.error(t("admin.categoryNameRequired"));
                         return;
                       }
                       if (showEditModal && editingCategory) {
@@ -763,7 +765,7 @@ const AdminCategoriesPage = () => {
                     className="flex-1 px-4 py-3 bg-[#0EA5E9] hover:bg-[#0284C7] text-white rounded-xl font-medium flex items-center justify-center gap-2 disabled:opacity-50 transition-colors"
                   >
                     <FaCheckCircle />
-                    {showEditModal ? "Cập nhật" : "Tạo danh mục"}
+                    {showEditModal ? t("common.update") : t("admin.createCategory")}
                   </button>
                 </div>
               </div>
@@ -782,9 +784,9 @@ const AdminCategoriesPage = () => {
               exit={{ opacity: 0, scale: 0.95 }}
               className="bg-white dark:bg-slate-800 rounded-2xl w-full max-w-md shadow-2xl p-6 text-slate-800 dark:text-slate-100"
             >
-              <h2 className="text-xl font-bold mb-2">Xác nhận xóa danh mục</h2>
+              <h2 className="text-xl font-bold mb-2">{t("admin.confirmDeleteCategory")}</h2>
               <p className="text-sm text-slate-600 dark:text-slate-300 mb-6">
-                Bạn có chắc muốn xóa danh mục{" "}
+                {t("admin.confirmDeleteCategoryMessage")}{" "}
                 <strong className="text-red-500">{editingCategory.name}</strong>?
               </p>
               <div className="flex gap-3">
@@ -796,7 +798,7 @@ const AdminCategoriesPage = () => {
                   }}
                   className="flex-1 px-4 py-2.5 border-2 border-slate-200 dark:border-slate-700 rounded-xl font-medium"
                 >
-                  Hủy
+                  {t("common.cancel")}
                 </button>
                 <button
                   type="button"
@@ -804,7 +806,7 @@ const AdminCategoriesPage = () => {
                   onClick={() => deleteMutation.mutate(editingCategory.id)}
                   className="flex-1 px-4 py-2.5 bg-red-500 hover:bg-red-600 text-white rounded-xl font-medium"
                 >
-                  {deleteMutation.isPending ? "Đang xóa..." : "Xóa"}
+                  {deleteMutation.isPending ? t("admin.deleting") : t("common.delete")}
                 </button>
               </div>
             </motion.div>

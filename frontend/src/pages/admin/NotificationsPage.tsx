@@ -1,8 +1,9 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { motion, AnimatePresence } from "framer-motion";
 import { format } from "date-fns";
-import { vi } from "date-fns/locale";
+import { enUS, vi } from "date-fns/locale";
 import toast from "react-hot-toast";
 import {
   FaBell,
@@ -33,6 +34,8 @@ import {
 import { getUsers, type User } from "../../api/admin";
 
 const AdminNotificationsPage = () => {
+  const { t, i18n } = useTranslation();
+  const dateLocale = i18n.language.startsWith("en") ? enUS : vi;
   const queryClient = useQueryClient();
   const [activeTab, setActiveTab] = useState<"feedbacks" | "send">("feedbacks");
 
@@ -87,10 +90,10 @@ const AdminNotificationsPage = () => {
       if (updated?.source === "WEBSITE" && !updated.emailSent) {
         toast.error(
           res?.message ||
-            "Đã lưu phản hồi nhưng gửi email thất bại. Vui lòng kiểm tra cấu hình MAIL_USERNAME/MAIL_PASSWORD."
+            t("admin.replySavedEmailFailed")
         );
       } else {
-        toast.success(res?.message || "Đã gửi phản hồi thành công!");
+        toast.success(res?.message || t("admin.replySent"));
       }
       setReplyTarget(null);
       setReplyMessage("");
@@ -100,7 +103,7 @@ const AdminNotificationsPage = () => {
     onError: (err: unknown) => {
       const msg =
         (err as { response?: { data?: { message?: string } } })?.response?.data?.message ||
-        "Không thể gửi phản hồi";
+        t("admin.replyFailed");
       toast.error(msg);
     },
   });
@@ -108,7 +111,7 @@ const AdminNotificationsPage = () => {
   const sendMutation = useMutation({
     mutationFn: sendAdminNotification,
     onSuccess: (res) => {
-      toast.success(res?.message || "Đã gửi thông báo!");
+      toast.success(res?.message || t("admin.notificationSent"));
       setNotifTitle("");
       setNotifMessage("");
       setSelectedUserIds([]);
@@ -117,7 +120,7 @@ const AdminNotificationsPage = () => {
     onError: (err: unknown) => {
       const msg =
         (err as { response?: { data?: { message?: string } } })?.response?.data?.message ||
-        "Lỗi gửi thông báo";
+        t("admin.notificationSendFailed");
       toast.error(msg);
     },
   });
@@ -142,11 +145,11 @@ const AdminNotificationsPage = () => {
   const handleSendNotification = (e: React.FormEvent) => {
     e.preventDefault();
     if (!notifTitle.trim() || !notifMessage.trim()) {
-      toast.error("Vui lòng nhập tiêu đề và nội dung thông báo");
+      toast.error(t("admin.notificationTitleMessageRequired"));
       return;
     }
     if (!sendToAll && selectedUserIds.length === 0) {
-      toast.error("Vui lòng chọn ít nhất 1 người dùng nhận thông báo");
+      toast.error(t("admin.selectNotificationRecipients"));
       return;
     }
     sendMutation.mutate({
@@ -164,10 +167,10 @@ const AdminNotificationsPage = () => {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-800 dark:text-white tracking-tight">
-            Trung tâm Thông báo &amp; Phản hồi
+            {t("admin.notificationCenter")}
           </h1>
           <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
-            Tiếp nhận &amp; phản hồi yêu cầu từ Người dùng (trong app) và Website (qua Gmail), đồng thời phát thông báo hệ thống
+            {t("admin.notificationCenterDescription")}
           </p>
         </div>
 
@@ -181,7 +184,7 @@ const AdminNotificationsPage = () => {
                 : "text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700"
             }`}
           >
-            <FaInbox /> Phản hồi đến
+            <FaInbox /> {t("admin.incomingFeedback")}
           </button>
           <button
             type="button"
@@ -192,7 +195,7 @@ const AdminNotificationsPage = () => {
                 : "text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700"
             }`}
           >
-            <FaBell /> Gửi thông báo
+            <FaBell /> {t("admin.sendNotification")}
           </button>
         </div>
       </div>
@@ -204,7 +207,7 @@ const AdminNotificationsPage = () => {
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div>
                 <label className="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1.5">
-                  Tìm kiếm
+                  {t("common.search")}
                 </label>
                 <div className="relative">
                   <FaSearch className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
@@ -215,7 +218,7 @@ const AdminNotificationsPage = () => {
                       setSearch(e.target.value);
                       setFbPage(0);
                     }}
-                    placeholder="Tên, email, tiêu đề..."
+                    placeholder={t("admin.nameEmailSubjectPlaceholder")}
                     className="w-full pl-10 pr-4 py-2.5 border border-slate-200 dark:border-slate-700 rounded-xl bg-slate-50 dark:bg-slate-900 text-sm"
                   />
                 </div>
@@ -223,7 +226,7 @@ const AdminNotificationsPage = () => {
 
               <div>
                 <label className="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1.5">
-                  Nguồn gửi
+                  {t("admin.source")}
                 </label>
                 <select
                   value={sourceFilter}
@@ -233,15 +236,15 @@ const AdminNotificationsPage = () => {
                   }}
                   className="w-full px-3.5 py-2.5 border border-slate-200 dark:border-slate-700 rounded-xl bg-slate-50 dark:bg-slate-900 text-sm"
                 >
-                  <option value="ALL">Tất cả nguồn</option>
-                  <option value="USER_APP">Từ User (trong ứng dụng)</option>
-                  <option value="WEBSITE">Từ Website (/contact)</option>
+                  <option value="ALL">{t("admin.allSources")}</option>
+                  <option value="USER_APP">{t("admin.fromUserApp")}</option>
+                  <option value="WEBSITE">{t("admin.fromWebsite")}</option>
                 </select>
               </div>
 
               <div>
                 <label className="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1.5">
-                  Trạng thái
+                  {t("admin.status")}
                 </label>
                 <select
                   value={statusFilter}
@@ -251,9 +254,9 @@ const AdminNotificationsPage = () => {
                   }}
                   className="w-full px-3.5 py-2.5 border border-slate-200 dark:border-slate-700 rounded-xl bg-slate-50 dark:bg-slate-900 text-sm"
                 >
-                  <option value="ALL">Tất cả trạng thái</option>
-                  <option value="PENDING">Chờ phản hồi</option>
-                  <option value="REPLIED">Đã phản hồi</option>
+                  <option value="ALL">{t("admin.allStatuses")}</option>
+                  <option value="PENDING">{t("admin.awaitingReply")}</option>
+                  <option value="REPLIED">{t("admin.replied")}</option>
                 </select>
               </div>
             </div>
@@ -269,10 +272,10 @@ const AdminNotificationsPage = () => {
               <div className="flex flex-col items-center justify-center h-64 p-6 text-center">
                 <FaInbox className="text-5xl text-slate-300 dark:text-slate-600 mb-3" />
                 <h3 className="text-lg font-bold text-slate-700 dark:text-slate-200">
-                  Không có phản hồi nào
+                  {t("admin.noFeedback")}
                 </h3>
                 <p className="text-xs text-slate-400 mt-1">
-                  Phản hồi mới từ người dùng trong ứng dụng hoặc khách truy cập website sẽ hiển thị ở đây.
+                  {t("admin.noFeedbackHint")}
                 </p>
               </div>
             ) : (
@@ -291,11 +294,11 @@ const AdminNotificationsPage = () => {
                           >
                             {fb.source === "USER_APP" ? (
                               <>
-                                <FaMobileAlt size={10} /> User App (Trả lời qua Thông báo)
+                                <FaMobileAlt size={10} /> {t("admin.userAppReplyChannel")}
                               </>
                             ) : (
                               <>
-                                <FaGlobe size={10} /> Website (Trả lời qua Gmail)
+                                <FaGlobe size={10} /> {t("admin.websiteEmailReplyChannel")}
                               </>
                             )}
                           </span>
@@ -309,11 +312,11 @@ const AdminNotificationsPage = () => {
                           >
                             {fb.status === "REPLIED" ? (
                               <>
-                                <FaCheckCircle size={10} /> Đã phản hồi
+                                <FaCheckCircle size={10} /> {t("admin.replied")}
                               </>
                             ) : (
                               <>
-                                <FaClock size={10} /> Chờ phản hồi
+                                <FaClock size={10} /> {t("admin.awaitingReply")}
                               </>
                             )}
                           </span>
@@ -329,9 +332,9 @@ const AdminNotificationsPage = () => {
                           {fb.subject}
                         </h3>
                         <p className="text-xs text-slate-500 dark:text-slate-400">
-                          Người gửi: <strong className="text-slate-700 dark:text-slate-200">{fb.senderName}</strong> ({fb.senderEmail})
-                          {fb.deviceInfo ? ` • Thiết bị: ${fb.deviceInfo}` : ""} •{" "}
-                          {format(new Date(fb.createdAt), "dd/MM/yyyy HH:mm", { locale: vi })}
+                          {t("admin.sender")}: <strong className="text-slate-700 dark:text-slate-200">{fb.senderName}</strong> ({fb.senderEmail})
+                          {fb.deviceInfo ? ` • ${t("admin.device")}: ${fb.deviceInfo}` : ""} •{" "}
+                          {format(new Date(fb.createdAt), "dd/MM/yyyy HH:mm", { locale: dateLocale })}
                         </p>
                       </div>
 
@@ -344,7 +347,7 @@ const AdminNotificationsPage = () => {
                         className="btn btn-sm bg-[#0EA5E9] hover:bg-[#0284C7] text-white border-none gap-1.5 shrink-0 self-start"
                       >
                         <FaReply size={12} />
-                        {fb.status === "REPLIED" ? "Phản hồi lại" : "Trả lời"}
+                        {fb.status === "REPLIED" ? t("admin.replyAgain") : t("admin.reply")}
                       </button>
                     </div>
 
@@ -356,16 +359,16 @@ const AdminNotificationsPage = () => {
                       <div className="p-3.5 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/20 border border-emerald-200 dark:border-emerald-800 space-y-1">
                         <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-bold text-emerald-700 dark:text-emerald-300">
                           <span>
-                            Đã trả lời bởi {fb.repliedByAdminName || "Admin"}{" "}
+                            {t("admin.repliedBy")} {fb.repliedByAdminName || "Admin"}{" "}
                             {fb.source === "USER_APP"
-                              ? "(đã gửi vào Thông báo User)"
+                              ? `(${t("admin.sentToUserNotifications")})`
                               : fb.emailSent
-                              ? `(đã gửi email tới ${fb.senderEmail})`
-                              : "(chưa gửi được email)"}
+                              ? `(${t("admin.emailSentTo", { email: fb.senderEmail })})`
+                              : `(${t("admin.emailNotSent")})`}
                           </span>
                           {fb.repliedAt && (
                             <span className="font-normal text-slate-400">
-                              {format(new Date(fb.repliedAt), "dd/MM/yyyy HH:mm", { locale: vi })}
+                              {format(new Date(fb.repliedAt), "dd/MM/yyyy HH:mm", { locale: dateLocale })}
                             </span>
                           )}
                         </div>
@@ -374,7 +377,7 @@ const AdminNotificationsPage = () => {
                         </p>
                         {fb.source === "WEBSITE" && !fb.emailSent && fb.emailError && (
                           <p className="text-xs text-rose-600 flex items-center gap-1 pt-1">
-                            <FaExclamationTriangle /> Lỗi gửi mail: {fb.emailError}
+                            <FaExclamationTriangle /> {t("admin.emailSendError")}: {fb.emailError}
                           </p>
                         )}
                       </div>
@@ -387,7 +390,7 @@ const AdminNotificationsPage = () => {
             {fbTotalPages > 1 && (
               <div className="p-4 border-t border-slate-100 dark:border-slate-700 flex items-center justify-between">
                 <span className="text-xs text-slate-500">
-                  Trang {fbPage + 1} / {fbTotalPages}
+                  {t("admin.page")} {fbPage + 1} / {fbTotalPages}
                 </span>
                 <div className="flex gap-2">
                   <button
@@ -396,7 +399,7 @@ const AdminNotificationsPage = () => {
                     onClick={() => setFbPage((p) => Math.max(0, p - 1))}
                     className="btn btn-xs btn-outline border-[#0EA5E9] text-[#0EA5E9] hover:bg-[#0EA5E9] hover:text-white hover:border-[#0EA5E9]"
                   >
-                    Trước
+                    {t("admin.previous")}
                   </button>
                   <button
                     type="button"
@@ -404,7 +407,7 @@ const AdminNotificationsPage = () => {
                     onClick={() => setFbPage((p) => Math.min(fbTotalPages - 1, p + 1))}
                     className="btn btn-xs btn-outline border-[#0EA5E9] text-[#0EA5E9] hover:bg-[#0EA5E9] hover:text-white hover:border-[#0EA5E9]"
                   >
-                    Sau
+                    {t("admin.next")}
                   </button>
                 </div>
               </div>
@@ -421,10 +424,10 @@ const AdminNotificationsPage = () => {
               </div>
               <div>
                 <h2 className="text-lg font-bold text-slate-800 dark:text-white">
-                  Soạn thông báo gửi User
+                  {t("admin.composeUserNotification")}
                 </h2>
                 <p className="text-xs text-slate-400">
-                  Thông báo sẽ hiện chấm đỏ / số chưa đọc trên mục Thông báo của User
+                  {t("admin.userNotificationHint")}
                 </p>
               </div>
             </div>
@@ -432,7 +435,7 @@ const AdminNotificationsPage = () => {
             <form onSubmit={handleSendNotification} className="space-y-4">
               <div>
                 <label className="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1.5">
-                  Đối tượng nhận
+                  {t("admin.recipients")}
                 </label>
                 <div className="grid grid-cols-2 gap-2">
                   <button
@@ -444,7 +447,7 @@ const AdminNotificationsPage = () => {
                         : "border-slate-200 dark:border-slate-700 text-slate-500"
                     }`}
                   >
-                    <FaUsers /> Tất cả User
+                    <FaUsers /> {t("admin.allUsers")}
                   </button>
                   <button
                     type="button"
@@ -455,7 +458,7 @@ const AdminNotificationsPage = () => {
                         : "border-slate-200 dark:border-slate-700 text-slate-500"
                     }`}
                   >
-                    Chọn cụ thể ({selectedUserIds.length})
+                    {t("admin.selectSpecificUsers", { count: selectedUserIds.length })}
                   </button>
                 </div>
               </div>
@@ -466,7 +469,7 @@ const AdminNotificationsPage = () => {
                     type="text"
                     value={userSearch}
                     onChange={(e) => setUserSearch(e.target.value)}
-                    placeholder="Tìm tên hoặc email người dùng..."
+                    placeholder={t("admin.searchUsersPlaceholder")}
                     className="w-full px-3 py-2 border border-slate-200 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-800 text-xs"
                   />
                   <div className="max-h-36 overflow-y-auto space-y-1">
@@ -493,42 +496,42 @@ const AdminNotificationsPage = () => {
 
               <div>
                 <label className="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1.5">
-                  Loại thông báo
+                  {t("admin.notificationType")}
                 </label>
                 <select
                   value={notifType}
                   onChange={(e) => setNotifType(e.target.value as NotificationType)}
                   className="w-full px-3.5 py-2.5 border border-slate-200 dark:border-slate-700 rounded-xl bg-slate-50 dark:bg-slate-900 text-sm"
                 >
-                  <option value="INFO">Thông tin (INFO)</option>
-                  <option value="SUCCESS">Chúc mừng / Thành công (SUCCESS)</option>
-                  <option value="WARNING">Cảnh báo (WARNING)</option>
-                  <option value="ERROR">Thông báo khẩn (ERROR)</option>
+                  <option value="INFO">{t("admin.infoType")} (INFO)</option>
+                  <option value="SUCCESS">{t("admin.successType")} (SUCCESS)</option>
+                  <option value="WARNING">{t("admin.warningType")} (WARNING)</option>
+                  <option value="ERROR">{t("admin.urgentType")} (ERROR)</option>
                 </select>
               </div>
 
               <div>
                 <label className="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1.5">
-                  Tiêu đề *
+                  {t("admin.title")} *
                 </label>
                 <input
                   type="text"
                   value={notifTitle}
                   onChange={(e) => setNotifTitle(e.target.value)}
-                  placeholder="VD: Bảo trì hệ thống hoặc cập nhật tính năng mới"
+                  placeholder={t("admin.notificationTitlePlaceholder")}
                   className="w-full px-3.5 py-2.5 border border-slate-200 dark:border-slate-700 rounded-xl bg-slate-50 dark:bg-slate-900 text-sm"
                 />
               </div>
 
               <div>
                 <label className="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1.5">
-                  Nội dung *
+                  {t("admin.content")} *
                 </label>
                 <textarea
                   rows={4}
                   value={notifMessage}
                   onChange={(e) => setNotifMessage(e.target.value)}
-                  placeholder="Nhập nội dung thông báo gửi tới người dùng..."
+                  placeholder={t("admin.notificationContentPlaceholder")}
                   className="w-full px-3.5 py-2.5 border border-slate-200 dark:border-slate-700 rounded-xl bg-slate-50 dark:bg-slate-900 text-sm resize-none"
                 />
               </div>
@@ -539,7 +542,7 @@ const AdminNotificationsPage = () => {
                 className="w-full btn border-none bg-[#0EA5E9] hover:bg-[#0284C7] text-white font-bold shadow-md gap-2"
               >
                 <FaPaperPlane size={13} />
-                {sendMutation.isPending ? "Đang gửi..." : "Phát thông báo ngay"}
+                {sendMutation.isPending ? t("admin.sending") : t("admin.sendNow")}
               </button>
             </form>
           </div>
@@ -548,7 +551,7 @@ const AdminNotificationsPage = () => {
           <div className="lg:col-span-7 bg-white dark:bg-slate-800 border border-slate-200/70 dark:border-slate-700 rounded-2xl shadow-sm overflow-hidden">
             <div className="p-5 border-b border-slate-100 dark:border-slate-700">
               <h2 className="text-lg font-bold text-slate-800 dark:text-white">
-                Lịch sử thông báo đã gửi gần đây
+                {t("admin.recentSentNotifications")}
               </h2>
             </div>
             {sentLoading ? (
@@ -558,7 +561,7 @@ const AdminNotificationsPage = () => {
             ) : sentNotifications.length === 0 ? (
               <div className="flex flex-col items-center justify-center h-64 p-6 text-center">
                 <FaBell className="text-4xl text-slate-300 dark:text-slate-600 mb-3" />
-                <p className="text-sm text-slate-400">Chưa có thông báo nào được gửi từ Admin.</p>
+                <p className="text-sm text-slate-400">{t("admin.noSentNotifications")}</p>
               </div>
             ) : (
               <div className="divide-y divide-slate-100 dark:divide-slate-700/70 max-h-[560px] overflow-y-auto">
@@ -575,15 +578,15 @@ const AdminNotificationsPage = () => {
                             : "bg-amber-50 text-amber-600"
                         }`}
                       >
-                        {n.isRead ? "User đã đọc" : "Chưa đọc"}
+                        {n.isRead ? t("admin.readByUser") : t("admin.unread")}
                       </span>
                     </div>
                     <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300">
                       {n.message}
                     </p>
                     <p className="text-[11px] text-slate-400">
-                      Tới: <strong>{n.userFullName || `User #${n.userId}`}</strong> ({n.userEmail}) •{" "}
-                      {format(new Date(n.createdAt), "dd/MM/yyyy HH:mm", { locale: vi })}
+                      {t("admin.to")}: <strong>{n.userFullName || `User #${n.userId}`}</strong> ({n.userEmail}) •{" "}
+                      {format(new Date(n.createdAt), "dd/MM/yyyy HH:mm", { locale: dateLocale })}
                     </p>
                   </div>
                 ))}
@@ -606,17 +609,17 @@ const AdminNotificationsPage = () => {
               <div className="flex items-center justify-between">
                 <div>
                   <h2 className="text-lg font-bold text-slate-800 dark:text-white">
-                    Phản hồi: {replyTarget.subject}
+                    {t("admin.replyTo")}: {replyTarget.subject}
                   </h2>
                   <p className="text-xs text-slate-500 mt-0.5 flex items-center gap-1.5">
                     {replyTarget.source === "USER_APP" ? (
                       <>
-                        <FaBell className="text-sky-500" /> Sẽ gửi thông báo vào tài khoản{" "}
+                        <FaBell className="text-sky-500" /> {t("admin.replyNotificationDelivery")}{" "}
                         <strong>{replyTarget.senderName}</strong>
                       </>
                     ) : (
                       <>
-                        <FaEnvelope className="text-purple-500" /> Sẽ gửi email về{" "}
+                        <FaEnvelope className="text-purple-500" /> {t("admin.replyEmailDelivery")}{" "}
                         <strong>{replyTarget.senderEmail}</strong>
                       </>
                     )}
@@ -632,18 +635,18 @@ const AdminNotificationsPage = () => {
               </div>
 
               <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-100 dark:border-slate-700 text-xs text-slate-600 dark:text-slate-300 max-h-28 overflow-y-auto">
-                <strong>Nội dung đã gửi:</strong> {replyTarget.message}
+                <strong>{t("admin.originalMessage")}:</strong> {replyTarget.message}
               </div>
 
               <div>
                 <label className="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1.5">
-                  Nội dung phản hồi *
+                  {t("admin.replyContent")} *
                 </label>
                 <textarea
                   rows={5}
                   value={replyMessage}
                   onChange={(e) => setReplyMessage(e.target.value)}
-                  placeholder="Nhập câu trả lời của Quản trị viên..."
+                  placeholder={t("admin.adminReplyPlaceholder")}
                   className="w-full px-3.5 py-2.5 border border-slate-200 dark:border-slate-700 rounded-xl bg-slate-50 dark:bg-slate-900 text-sm resize-none"
                 />
               </div>
@@ -654,14 +657,14 @@ const AdminNotificationsPage = () => {
                   onClick={() => setReplyTarget(null)}
                   className="btn btn-sm btn-ghost"
                 >
-                  Hủy
+                  {t("common.cancel")}
                 </button>
                 <button
                   type="button"
                   disabled={replyMutation.isPending}
                   onClick={() => {
                     if (!replyMessage.trim()) {
-                      toast.error("Vui lòng nhập nội dung phản hồi");
+                      toast.error(t("admin.replyContentRequired"));
                       return;
                     }
                     replyMutation.mutate({
@@ -673,10 +676,10 @@ const AdminNotificationsPage = () => {
                 >
                   <FaPaperPlane size={12} />
                   {replyMutation.isPending
-                    ? "Đang gửi..."
+                    ? t("admin.sending")
                     : replyTarget.source === "WEBSITE"
-                    ? "Gửi về Gmail"
-                    : "Gửi vào Thông báo User"}
+                    ? t("admin.sendByEmail")
+                    : t("admin.sendToUserNotifications")}
                 </button>
               </div>
             </motion.div>

@@ -1,4 +1,5 @@
 import { useState, useMemo } from "react";
+import { useTranslation } from "react-i18next";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { motion, AnimatePresence } from "framer-motion";
 import { format } from "date-fns";
@@ -32,6 +33,7 @@ import {
 } from "../../api/admin";
 
 const AdminUsersPage = () => {
+  const { t } = useTranslation();
   const [page, setPage] = useState(0);
   const [size, setSize] = useState(20);
   const [search, setSearch] = useState("");
@@ -82,53 +84,53 @@ const AdminUsersPage = () => {
   const lockMutation = useMutation({
     mutationFn: lockUser,
     onSuccess: () => {
-      toast.success("Khóa tài khoản thành công");
+      toast.success(t("admin.accountLocked"));
       queryClient.invalidateQueries({ queryKey: ["admin", "users"] });
       queryClient.invalidateQueries({ queryKey: ["admin", "statistics"] });
     },
-    onError: () => toast.error("Lỗi khóa tài khoản"),
+    onError: () => toast.error(t("admin.accountLockFailed")),
   });
 
   const unlockMutation = useMutation({
     mutationFn: unlockUser,
     onSuccess: () => {
-      toast.success("Mở khóa tài khoản thành công");
+      toast.success(t("admin.accountUnlocked"));
       queryClient.invalidateQueries({ queryKey: ["admin", "users"] });
       queryClient.invalidateQueries({ queryKey: ["admin", "statistics"] });
     },
-    onError: () => toast.error("Lỗi mở khóa tài khoản"),
+    onError: () => toast.error(t("admin.accountUnlockFailed")),
   });
 
   const resetPasswordMutation = useMutation({
     mutationFn: ({ id, password }: { id: number; password: string }) =>
       resetUserPassword(id, password),
     onSuccess: () => {
-      toast.success("Reset mật khẩu thành công");
+      toast.success(t("admin.passwordReset"));
       setShowResetPasswordModal(false);
       setSelectedUser(null);
       setNewPassword("");
       queryClient.invalidateQueries({ queryKey: ["admin", "users"] });
     },
-    onError: () => toast.error("Lỗi reset mật khẩu"),
+    onError: () => toast.error(t("admin.passwordResetFailed")),
   });
 
   const makeAdminMutation = useMutation({
     mutationFn: makeAdmin,
     onSuccess: () => {
-      toast.success("Phân quyền Admin thành công");
+      toast.success(t("admin.adminRoleGranted"));
       queryClient.invalidateQueries({ queryKey: ["admin", "users"] });
     },
-    onError: () => toast.error("Lỗi phân quyền Admin"),
+    onError: () => toast.error(t("admin.adminRoleFailed")),
   });
 
   const handleLock = (user: User) => {
-    if (confirm(`Bạn có chắc muốn khóa tài khoản của ${user.fullName} (${user.email})?`)) {
+    if (confirm(t("admin.confirmLockAccount", { name: user.fullName, email: user.email }))) {
       lockMutation.mutate(user.id);
     }
   };
 
   const handleUnlock = (user: User) => {
-    if (confirm(`Bạn có chắc muốn mở khóa tài khoản của ${user.fullName} (${user.email})?`)) {
+    if (confirm(t("admin.confirmUnlockAccount", { name: user.fullName, email: user.email }))) {
       unlockMutation.mutate(user.id);
     }
   };
@@ -140,7 +142,7 @@ const AdminUsersPage = () => {
   };
 
   const handleMakeAdmin = (user: User) => {
-    if (confirm(`Bạn có chắc muốn phân quyền Admin cho ${user.fullName} (${user.email})?`)) {
+    if (confirm(t("admin.confirmGrantAdmin", { name: user.fullName, email: user.email }))) {
       makeAdminMutation.mutate(user.id);
     }
   };
@@ -155,19 +157,19 @@ const AdminUsersPage = () => {
       case "ACTIVE":
         return (
           <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800">
-            <FaCheckCircle size={11} /> Hoạt động
+            <FaCheckCircle size={11} /> {t("admin.active")}
           </span>
         );
       case "DISABLED":
         return (
           <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-400 border border-rose-200 dark:border-rose-800">
-            <FaTimesCircle size={11} /> Vô hiệu
+            <FaTimesCircle size={11} /> {t("admin.disabled")}
           </span>
         );
       case "LOCKED":
         return (
           <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-400 border border-amber-200 dark:border-amber-800">
-            <FaLock size={11} /> Tạm khóa
+            <FaLock size={11} /> {t("admin.temporarilyLocked")}
           </span>
         );
       default:
@@ -183,7 +185,7 @@ const AdminUsersPage = () => {
     return (
       <div className="flex items-center justify-center h-96">
         <div className="text-center">
-          <h2 className="text-2xl font-bold mb-2 text-slate-800 dark:text-white">Lỗi tải dữ liệu</h2>
+          <h2 className="text-2xl font-bold mb-2 text-slate-800 dark:text-white">{t("admin.loadDataFailed")}</h2>
           <p className="text-slate-500">{(error as Error).message}</p>
         </div>
       </div>
@@ -196,7 +198,7 @@ const AdminUsersPage = () => {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-800 dark:text-white tracking-tight">
-            Quản lý Người dùng
+            {t("admin.manageUsers")}
           </h1>
           <div className="flex items-center gap-2 mt-1">
             <span className="relative flex h-2 w-2">
@@ -204,7 +206,7 @@ const AdminUsersPage = () => {
               <span className="relative inline-flex rounded-full h-2 w-2 bg-teal-500"></span>
             </span>
             <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
-              Quản trị tài khoản, phân quyền và bảo mật người dùng trong hệ thống
+              {t("admin.userManagementDescription")}
             </p>
           </div>
         </div>
@@ -215,7 +217,7 @@ const AdminUsersPage = () => {
         <div className="bg-white dark:bg-slate-800 rounded-2xl p-4 sm:p-5 border border-slate-200/70 dark:border-slate-700 shadow-sm">
           <div className="flex items-center justify-between">
             <span className="text-xs font-bold uppercase tracking-wider text-slate-400">
-              Tổng tài khoản
+              {t("admin.totalAccounts")}
             </span>
             <div className="w-9 h-9 rounded-xl bg-sky-50 dark:bg-sky-900/40 text-sky-500 flex items-center justify-center">
               <FaUsers />
@@ -224,13 +226,13 @@ const AdminUsersPage = () => {
           <p className="text-2xl sm:text-3xl font-black text-slate-800 dark:text-white mt-2">
             {summary.total}
           </p>
-          <p className="text-[11px] text-slate-400 mt-0.5">Toàn hệ thống</p>
+          <p className="text-[11px] text-slate-400 mt-0.5">{t("admin.inSystem")}</p>
         </div>
 
         <div className="bg-white dark:bg-slate-800 rounded-2xl p-4 sm:p-5 border border-slate-200/70 dark:border-slate-700 shadow-sm">
           <div className="flex items-center justify-between">
             <span className="text-xs font-bold uppercase tracking-wider text-slate-400">
-              Đang hoạt động
+              {t("admin.active")}
             </span>
             <div className="w-9 h-9 rounded-xl bg-emerald-50 dark:bg-emerald-900/40 text-emerald-500 flex items-center justify-center">
               <FaUserCheck />
@@ -239,13 +241,13 @@ const AdminUsersPage = () => {
           <p className="text-2xl sm:text-3xl font-black text-emerald-600 dark:text-emerald-400 mt-2">
             {summary.active}
           </p>
-          <p className="text-[11px] text-slate-400 mt-0.5">Trên trang hiện tại</p>
+          <p className="text-[11px] text-slate-400 mt-0.5">{t("admin.currentPage")}</p>
         </div>
 
         <div className="bg-white dark:bg-slate-800 rounded-2xl p-4 sm:p-5 border border-slate-200/70 dark:border-slate-700 shadow-sm">
           <div className="flex items-center justify-between">
             <span className="text-xs font-bold uppercase tracking-wider text-slate-400">
-              Khóa / Vô hiệu
+              {t("admin.lockedDisabled")}
             </span>
             <div className="w-9 h-9 rounded-xl bg-rose-50 dark:bg-rose-900/40 text-rose-500 flex items-center justify-center">
               <FaUserLock />
@@ -254,13 +256,13 @@ const AdminUsersPage = () => {
           <p className="text-2xl sm:text-3xl font-black text-rose-600 dark:text-rose-400 mt-2">
             {summary.lockedOrDisabled}
           </p>
-          <p className="text-[11px] text-slate-400 mt-0.5">Cần chú ý</p>
+          <p className="text-[11px] text-slate-400 mt-0.5">{t("admin.needsAttention")}</p>
         </div>
 
         <div className="bg-white dark:bg-slate-800 rounded-2xl p-4 sm:p-5 border border-slate-200/70 dark:border-slate-700 shadow-sm">
           <div className="flex items-center justify-between">
             <span className="text-xs font-bold uppercase tracking-wider text-slate-400">
-              Quản trị viên
+              {t("admin.administrators")}
             </span>
             <div className="w-9 h-9 rounded-xl bg-purple-50 dark:bg-purple-900/40 text-purple-500 flex items-center justify-center">
               <FaUserShield />
@@ -269,7 +271,7 @@ const AdminUsersPage = () => {
           <p className="text-2xl sm:text-3xl font-black text-purple-600 dark:text-purple-400 mt-2">
             {summary.admins}
           </p>
-          <p className="text-[11px] text-slate-400 mt-0.5">Quyền Admin</p>
+          <p className="text-[11px] text-slate-400 mt-0.5">{t("admin.adminRole")}</p>
         </div>
       </div>
 
@@ -278,14 +280,14 @@ const AdminUsersPage = () => {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           <div className="sm:col-span-2 lg:col-span-1">
             <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">
-              Tìm kiếm
+              {t("common.search")}
             </label>
             <div className="relative">
               <FaSearch className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
               <input
                 type="text"
                 className="w-full pl-10 pr-4 py-2.5 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#0EA5E9] bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-100 text-sm"
-                placeholder="Tên, email..."
+                placeholder={t("admin.nameEmailPlaceholder")}
                 value={search}
                 onChange={(e) => {
                   setSearch(e.target.value);
@@ -297,7 +299,7 @@ const AdminUsersPage = () => {
 
           <div>
             <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">
-              Trạng thái
+              {t("admin.status")}
             </label>
             <select
               className="w-full px-3.5 py-2.5 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500 bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-100 text-sm"
@@ -307,31 +309,31 @@ const AdminUsersPage = () => {
                 setPage(0);
               }}
             >
-              <option value="ALL">Tất cả trạng thái</option>
-              <option value="ACTIVE">Hoạt động</option>
-              <option value="DISABLED">Vô hiệu</option>
-              <option value="LOCKED">Tạm khóa</option>
+              <option value="ALL">{t("admin.allStatuses")}</option>
+              <option value="ACTIVE">{t("admin.active")}</option>
+              <option value="DISABLED">{t("admin.disabled")}</option>
+              <option value="LOCKED">{t("admin.temporarilyLocked")}</option>
             </select>
           </div>
 
           <div>
             <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">
-              Vai trò
+              {t("admin.role")}
             </label>
             <select
               className="w-full px-3.5 py-2.5 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500 bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-100 text-sm"
               value={roleFilter}
               onChange={(e) => setRoleFilter(e.target.value as "ALL" | "USER" | "ADMIN")}
             >
-              <option value="ALL">Tất cả vai trò</option>
-              <option value="USER">Người dùng (USER)</option>
-              <option value="ADMIN">Quản trị viên (ADMIN)</option>
+              <option value="ALL">{t("admin.allRoles")}</option>
+              <option value="USER">{t("admin.userRole")} (USER)</option>
+              <option value="ADMIN">{t("admin.adminRole")} (ADMIN)</option>
             </select>
           </div>
 
           <div>
             <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">
-              Hiển thị
+              {t("admin.display")}
             </label>
             <select
               className="w-full px-3.5 py-2.5 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500 bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-100 text-sm"
@@ -341,10 +343,10 @@ const AdminUsersPage = () => {
                 setPage(0);
               }}
             >
-              <option value="10">10 dòng / trang</option>
-              <option value="20">20 dòng / trang</option>
-              <option value="50">50 dòng / trang</option>
-              <option value="100">100 dòng / trang</option>
+              <option value="10">10 {t("admin.rowsPerPage")}</option>
+              <option value="20">20 {t("admin.rowsPerPage")}</option>
+              <option value="50">50 {t("admin.rowsPerPage")}</option>
+              <option value="100">100 {t("admin.rowsPerPage")}</option>
             </select>
           </div>
         </div>
@@ -355,7 +357,7 @@ const AdminUsersPage = () => {
         {isLoading ? (
           <div className="flex flex-col items-center justify-center h-64 gap-3">
             <span className="loading loading-spinner loading-lg text-teal-500"></span>
-            <p className="text-sm text-slate-500">Đang tải danh sách người dùng...</p>
+            <p className="text-sm text-slate-500">{t("admin.loadingUsers")}</p>
           </div>
         ) : filteredUsers.length === 0 ? (
           <div className="flex flex-col items-center justify-center h-64 p-6 text-center">
@@ -363,10 +365,10 @@ const AdminUsersPage = () => {
               <FaUser size={28} />
             </div>
             <h3 className="text-lg font-bold text-slate-800 dark:text-white mb-1">
-              Không có người dùng phù hợp
+              {t("admin.noMatchingUsers")}
             </h3>
             <p className="text-sm text-slate-500 dark:text-slate-400">
-              Thử thay đổi từ khóa tìm kiếm hoặc bộ lọc.
+              {t("admin.changeSearchOrFilters")}
             </p>
           </div>
         ) : (
@@ -377,22 +379,22 @@ const AdminUsersPage = () => {
                 <thead>
                   <tr className="bg-slate-50 dark:bg-slate-900/70 border-b border-slate-200 dark:border-slate-700">
                     <th className="px-5 py-3.5 text-left text-[11px] font-bold text-slate-500 uppercase tracking-wider">
-                      Người dùng
+                      {t("admin.users")}
                     </th>
                     <th className="px-5 py-3.5 text-left text-[11px] font-bold text-slate-500 uppercase tracking-wider">
-                      Trạng thái
+                      {t("admin.status")}
                     </th>
                     <th className="px-5 py-3.5 text-left text-[11px] font-bold text-slate-500 uppercase tracking-wider">
-                      Vai trò
+                      {t("admin.role")}
                     </th>
                     <th className="px-5 py-3.5 text-left text-[11px] font-bold text-slate-500 uppercase tracking-wider">
-                      Ngày tạo
+                      {t("admin.createdDate")}
                     </th>
                     <th className="px-5 py-3.5 text-left text-[11px] font-bold text-slate-500 uppercase tracking-wider">
-                      Đăng nhập cuối
+                      {t("admin.lastLogin")}
                     </th>
                     <th className="px-5 py-3.5 text-right text-[11px] font-bold text-slate-500 uppercase tracking-wider">
-                      Thao tác
+                      {t("admin.actions")}
                     </th>
                   </tr>
                 </thead>
@@ -444,7 +446,7 @@ const AdminUsersPage = () => {
                             {formatDate(user.lastLoginAt)}
                           </span>
                         ) : (
-                          <span className="italic text-slate-400">Chưa đăng nhập</span>
+                          <span className="italic text-slate-400">{t("admin.notLoggedIn")}</span>
                         )}
                       </td>
                       <td className="px-5 py-4">
@@ -452,7 +454,7 @@ const AdminUsersPage = () => {
                           <Link
                             to={`/admin/users/${user.id}`}
                             className="w-8 h-8 rounded-lg bg-sky-50 dark:bg-sky-950/50 hover:bg-sky-100 text-sky-600 dark:text-sky-400 flex items-center justify-center transition-colors"
-                            title="Xem chi tiết"
+                            title={t("admin.viewDetails")}
                           >
                             <FaEye size={13} />
                           </Link>
@@ -462,7 +464,7 @@ const AdminUsersPage = () => {
                               onClick={() => handleLock(user)}
                               disabled={lockMutation.isPending}
                               className="w-8 h-8 rounded-lg bg-rose-50 dark:bg-rose-950/50 hover:bg-rose-100 text-rose-600 dark:text-rose-400 flex items-center justify-center transition-colors"
-                              title="Khóa tài khoản"
+                              title={t("admin.lockAccount")}
                             >
                               <FaLock size={13} />
                             </button>
@@ -472,7 +474,7 @@ const AdminUsersPage = () => {
                               onClick={() => handleUnlock(user)}
                               disabled={unlockMutation.isPending}
                               className="w-8 h-8 rounded-lg bg-sky-50 dark:bg-sky-950/50 hover:bg-sky-100 text-sky-600 dark:text-sky-400 flex items-center justify-center transition-colors"
-                              title="Mở khóa tài khoản"
+                              title={t("admin.unlockAccount")}
                             >
                               <FaLockOpen size={13} />
                             </button>
@@ -481,7 +483,7 @@ const AdminUsersPage = () => {
                             type="button"
                             onClick={() => handleResetPassword(user)}
                             className="w-8 h-8 rounded-lg bg-sky-50 dark:bg-sky-950/50 hover:bg-sky-100 text-sky-600 dark:text-sky-400 flex items-center justify-center transition-colors"
-                            title="Reset mật khẩu"
+                            title={t("admin.resetPassword")}
                           >
                             <FaKey size={13} />
                           </button>
@@ -491,7 +493,7 @@ const AdminUsersPage = () => {
                               onClick={() => handleMakeAdmin(user)}
                               disabled={makeAdminMutation.isPending}
                               className="w-8 h-8 rounded-lg bg-sky-50 dark:bg-sky-950/50 hover:bg-sky-100 text-sky-600 dark:text-sky-400 flex items-center justify-center transition-colors"
-                              title="Phân quyền Admin"
+                              title={t("admin.grantAdmin")}
                             >
                               <FaCrown size={13} />
                             </button>
@@ -527,10 +529,10 @@ const AdminUsersPage = () => {
 
                   <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
                     <span>
-                      Vai trò:{" "}
+                      {t("admin.role")}:{" "}
                       <strong className="text-slate-700 dark:text-slate-200">{user.role}</strong>
                     </span>
-                    <span>Tạo: {formatDate(user.createdAt)}</span>
+                    <span>{t("admin.created")}: {formatDate(user.createdAt)}</span>
                   </div>
 
                   <div className="flex items-center gap-2 pt-1">
@@ -538,7 +540,7 @@ const AdminUsersPage = () => {
                       to={`/admin/users/${user.id}`}
                       className="flex-1 btn btn-xs bg-sky-50 dark:bg-sky-950/50 text-sky-600 border-sky-200 dark:border-sky-800"
                     >
-                      <FaEye /> Chi tiết
+                      <FaEye /> {t("admin.details")}
                     </Link>
                     {user.status === "ACTIVE" ? (
                       <button
@@ -546,7 +548,7 @@ const AdminUsersPage = () => {
                         onClick={() => handleLock(user)}
                         className="btn btn-xs bg-rose-50 dark:bg-rose-950/50 text-rose-600 border-rose-200 dark:border-rose-800"
                       >
-                        <FaLock /> Khóa
+                        <FaLock /> {t("admin.lock")}
                       </button>
                     ) : (
                       <button
@@ -554,7 +556,7 @@ const AdminUsersPage = () => {
                         onClick={() => handleUnlock(user)}
                         className="btn btn-xs bg-sky-50 dark:bg-sky-950/50 text-sky-600 border-sky-200 dark:border-sky-800"
                       >
-                        <FaLockOpen /> Mở
+                        <FaLockOpen /> {t("admin.unlock")}
                       </button>
                     )}
                     <button
@@ -575,7 +577,7 @@ const AdminUsersPage = () => {
         {usersData && usersData.totalPages > 1 && (
           <div className="flex flex-col sm:flex-row items-center justify-between gap-3 p-4 sm:p-5 border-t border-slate-100 dark:border-slate-700">
             <div className="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
-              Hiển thị <strong>{page * size + 1}</strong> -{" "}
+              {t("admin.showing")} <strong>{page * size + 1}</strong> -{" "}
               <strong>{Math.min((page + 1) * size, usersData.totalElements)}</strong> /{" "}
               <strong>{usersData.totalElements}</strong>
             </div>
@@ -586,10 +588,10 @@ const AdminUsersPage = () => {
                 onClick={() => setPage((p) => Math.max(0, p - 1))}
                 disabled={page === 0}
               >
-                Trước
+                {t("admin.previous")}
               </button>
               <span className="px-3 text-xs font-bold text-slate-600 dark:text-slate-300">
-                Trang {page + 1} / {usersData.totalPages}
+                {t("admin.page")} {page + 1} / {usersData.totalPages}
               </span>
               <button
                 type="button"
@@ -597,7 +599,7 @@ const AdminUsersPage = () => {
                 onClick={() => setPage((p) => Math.min(usersData.totalPages - 1, p + 1))}
                 disabled={page >= usersData.totalPages - 1}
               >
-                Sau
+                {t("admin.next")}
               </button>
             </div>
           </div>
@@ -622,10 +624,10 @@ const AdminUsersPage = () => {
                     </div>
                     <div>
                       <h2 className="text-lg font-bold text-slate-800 dark:text-white">
-                        Reset mật khẩu
+                        {t("admin.resetPassword")}
                       </h2>
                       <p className="text-xs text-slate-500 dark:text-slate-400">
-                        Đặt lại mật khẩu mới cho tài khoản
+                        {t("admin.setNewPassword")}
                       </p>
                     </div>
                   </div>
@@ -656,14 +658,14 @@ const AdminUsersPage = () => {
 
                 <div>
                   <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">
-                    Mật khẩu mới *
+                    {t("admin.newPassword")} *
                   </label>
                   <input
                     type="password"
                     className="w-full px-4 py-2.5 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500 bg-white dark:bg-slate-900 text-slate-800 dark:text-white"
                     value={newPassword}
                     onChange={(e) => setNewPassword(e.target.value)}
-                    placeholder="Ít nhất 6 ký tự"
+                    placeholder={t("admin.minimumPasswordLength")}
                   />
                 </div>
 
@@ -677,13 +679,13 @@ const AdminUsersPage = () => {
                     }}
                     className="flex-1 px-4 py-2.5 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-700 dark:text-slate-200 font-medium hover:bg-slate-50 dark:hover:bg-slate-700"
                   >
-                    Hủy
+                    {t("common.cancel")}
                   </button>
                   <button
                     type="button"
                     onClick={() => {
                       if (!newPassword || newPassword.length < 6) {
-                        toast.error("Mật khẩu phải có ít nhất 6 ký tự");
+                        toast.error(t("admin.passwordMinLengthError"));
                         return;
                       }
                       resetPasswordMutation.mutate({
@@ -694,7 +696,7 @@ const AdminUsersPage = () => {
                     disabled={resetPasswordMutation.isPending}
                     className="flex-1 px-4 py-2.5 bg-[#0EA5E9] hover:bg-[#0284C7] text-white rounded-xl font-bold hover:shadow-lg transition-all disabled:opacity-50"
                   >
-                    {resetPasswordMutation.isPending ? "Đang xử lý..." : "Xác nhận"}
+                    {resetPasswordMutation.isPending ? t("admin.processing") : t("common.confirm")}
                   </button>
                 </div>
               </div>

@@ -25,6 +25,7 @@ import {
   FaHistory,
 } from "react-icons/fa";
 import { motion } from "framer-motion";
+import { useTranslation } from "react-i18next";
 import { resolveMediaUrl } from "../../utils/media";
 import { getAdminPendingFeedbackCount } from "../../api/notifications";
 import { usePublicSystemInfo } from "../../hooks/usePublicSystemInfo";
@@ -39,6 +40,7 @@ const AdminSidebar = ({ isExpanded, onToggleExpand }: AdminSidebarProps) => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const { user, logout } = useAuthStore();
+  const { t } = useTranslation();
   const { info: systemInfo, logoSrc } = usePublicSystemInfo();
   const avatarSrc = resolveMediaUrl(user?.avatarUrl || user?.avatar);
 
@@ -60,22 +62,22 @@ const AdminSidebar = ({ isExpanded, onToggleExpand }: AdminSidebarProps) => {
   });
 
   const menuItems = [
-    { path: "/admin", label: "Bảng điều khiển", icon: <FaThLarge /> },
-    { path: "/admin/users", label: "Quản lý Người dùng", icon: <FaUsers /> },
-    { path: "/admin/transactions", label: "Giao dịch", icon: <FaExchangeAlt /> },
-    { path: "/admin/categories", label: "Danh mục", icon: <FaFolderOpen /> },
-    { path: "/admin/notifications", label: "Thông báo", icon: <FaBell />, badge: pendingFeedbackCount },
-    { path: "/admin/system", label: "Hệ thống & Backup", icon: <FaCog /> },
+    { path: "/admin", label: t("admin.dashboard"), icon: <FaThLarge /> },
+    { path: "/admin/users", label: t("admin.manageUsers"), icon: <FaUsers /> },
+    { path: "/admin/transactions", label: t("admin.transactions"), icon: <FaExchangeAlt /> },
+    { path: "/admin/categories", label: t("admin.categories"), icon: <FaFolderOpen /> },
+    { path: "/admin/notifications", label: t("admin.notifications"), icon: <FaBell />, badge: pendingFeedbackCount },
+    { path: "/admin/system", label: t("admin.systemBackup"), icon: <FaCog /> },
   ];
 
   const systemInfoSubItems = [
-    { key: "version", label: "Thông tin phiên bản", icon: <FaCodeBranch /> },
-    { key: "website", label: "Thông tin website", icon: <FaGlobe /> },
-    { key: "branding", label: "Tên & Logo hệ thống", icon: <FaTag /> },
-    { key: "config", label: "Cấu hình hệ thống", icon: <FaSlidersH /> },
-    { key: "status", label: "Trạng thái hoạt động", icon: <FaHeartbeat /> },
-    { key: "news", label: "Đăng bài tin tức", icon: <FaNewspaper /> },
-    { key: "login-history", label: "Lịch sử đăng nhập", icon: <FaHistory /> },
+    { key: "version", label: t("admin.versionInfo"), icon: <FaCodeBranch /> },
+    { key: "website", label: t("admin.websiteInfo"), icon: <FaGlobe /> },
+    { key: "branding", label: t("admin.branding"), icon: <FaTag /> },
+    { key: "config", label: t("admin.systemConfig"), icon: <FaSlidersH /> },
+    { key: "status", label: t("admin.systemStatus"), icon: <FaHeartbeat /> },
+    { key: "news", label: t("admin.news"), icon: <FaNewspaper /> },
+    { key: "login-history", label: t("admin.loginHistory"), icon: <FaHistory /> },
   ];
 
   return (
@@ -125,7 +127,7 @@ const AdminSidebar = ({ isExpanded, onToggleExpand }: AdminSidebarProps) => {
               type="button"
               onClick={onToggleExpand}
               className="absolute -right-3 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-[#0EA5E9] text-white flex items-center justify-center shadow-lg hover:scale-110 transition-transform duration-300 z-50"
-              title={isExpanded ? "Thu gọn" : "Mở rộng"}
+              title={isExpanded ? t("admin.collapse") : t("admin.expand")}
             >
               {isExpanded ? <FaTimes className="text-xs" /> : <FaBars className="text-xs" />}
             </button>
@@ -160,7 +162,7 @@ const AdminSidebar = ({ isExpanded, onToggleExpand }: AdminSidebarProps) => {
                     {user?.fullName || "Admin"}
                   </p>
                   <p className="text-xs text-green-600 dark:text-green-400 font-semibold uppercase tracking-wider">
-                    Quản trị viên
+                    {t("admin.adminLabel")}
                   </p>
                   <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">{user?.email}</p>
                 </div>
@@ -264,7 +266,7 @@ const AdminSidebar = ({ isExpanded, onToggleExpand }: AdminSidebarProps) => {
                       ? "bg-[#0EA5E9] text-white shadow-lg"
                       : "text-slate-700 dark:text-slate-300 hover:bg-sky-500/10 hover:text-sky-600"
                   }`}
-                  title={!isExpanded ? "Quản lý thông tin" : ""}
+                  title={!isExpanded ? t("admin.systemInformation") : ""}
                 >
                   <div className={`flex items-center ${isExpanded ? "gap-3" : "justify-center"} min-w-0`}>
                     <span className="text-xl shrink-0">
@@ -272,7 +274,7 @@ const AdminSidebar = ({ isExpanded, onToggleExpand }: AdminSidebarProps) => {
                     </span>
                     {isExpanded && (
                       <span className="font-medium text-left leading-snug">
-                        Quản lý thông tin
+                        {t("admin.systemInformation")}
                       </span>
                     )}
                   </div>
@@ -316,10 +318,10 @@ const AdminSidebar = ({ isExpanded, onToggleExpand }: AdminSidebarProps) => {
               type="button"
               onClick={logout}
               className="w-full flex items-center justify-center gap-2 p-3 rounded-xl bg-red-50 dark:bg-red-950/40 text-red-600 dark:text-red-400 hover:bg-red-100 transition-all font-medium"
-              title={!isExpanded ? "Đăng xuất" : ""}
+              title={!isExpanded ? t("admin.logout") : ""}
             >
               <FaSignOutAlt className="text-lg" />
-              {isExpanded && <span>Đăng xuất</span>}
+              {isExpanded && <span>{t("admin.logout")}</span>}
             </button>
           </div>
         </div>
@@ -362,7 +364,7 @@ const AdminSidebar = ({ isExpanded, onToggleExpand }: AdminSidebarProps) => {
               <FaInfoCircle />
             </span>
             <span className="text-[9px] font-medium truncate max-w-full px-1">
-              TT Hệ thống
+              {t("admin.systemInfo")}
             </span>
           </Link>
         </div>

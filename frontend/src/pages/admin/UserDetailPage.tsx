@@ -1,9 +1,10 @@
 import { useState, useMemo } from "react";
+import { useTranslation } from "react-i18next";
 import { useParams, useNavigate } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { motion, AnimatePresence } from "framer-motion";
 import { format } from "date-fns";
-import { vi } from "date-fns/locale";
+import { enUS, vi } from "date-fns/locale";
 import toast from "react-hot-toast";
 import {
   FaArrowLeft,
@@ -43,6 +44,7 @@ import { sendAdminNotification, type NotificationType } from "../../api/notifica
 import CategoryIcon from "../../components/categories/CategoryIcon";
 
 const AdminUserDetailPage = () => {
+  const { t, i18n } = useTranslation();
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const userId = id ? Number(id) : 0;
@@ -92,12 +94,12 @@ const AdminUserDetailPage = () => {
       receiptImage?: string;
     }) => createTransactionForUser(userId, data),
     onSuccess: () => {
-      toast.success("Tạo giao dịch thành công");
+      toast.success(t("admin.transactionCreated"));
       setShowAddModal(false);
       queryClient.invalidateQueries({ queryKey: ["admin", "user-transactions", userId] });
       queryClient.invalidateQueries({ queryKey: ["admin", "statistics"] });
     },
-    onError: () => toast.error("Lỗi tạo giao dịch"),
+    onError: () => toast.error(t("admin.transactionCreateFailed")),
   });
 
   const updateMutation = useMutation({
@@ -116,52 +118,52 @@ const AdminUserDetailPage = () => {
       };
     }) => updateUserTransaction(userId, transactionId, data),
     onSuccess: () => {
-      toast.success("Cập nhật giao dịch thành công");
+      toast.success(t("admin.transactionUpdated"));
       setShowEditModal(false);
       setEditingTransaction(null);
       queryClient.invalidateQueries({ queryKey: ["admin", "user-transactions", userId] });
     },
-    onError: () => toast.error("Lỗi cập nhật giao dịch"),
+    onError: () => toast.error(t("admin.transactionUpdateFailed")),
   });
 
   const deleteMutation = useMutation({
     mutationFn: (transactionId: number) => deleteUserTransaction(userId, transactionId),
     onSuccess: () => {
-      toast.success("Xóa giao dịch thành công");
+      toast.success(t("admin.transactionDeleted"));
       setShowDeleteModal(false);
       setEditingTransaction(null);
       queryClient.invalidateQueries({ queryKey: ["admin", "user-transactions", userId] });
       queryClient.invalidateQueries({ queryKey: ["admin", "statistics"] });
     },
-    onError: () => toast.error("Lỗi xóa giao dịch"),
+    onError: () => toast.error(t("admin.transactionDeleteFailed")),
   });
 
   const lockMutation = useMutation({
     mutationFn: () => lockUser(userId),
     onSuccess: () => {
-      toast.success("Đã khóa tài khoản");
+      toast.success(t("admin.accountLocked"));
       queryClient.invalidateQueries({ queryKey: ["admin", "user", userId] });
     },
-    onError: () => toast.error("Không thể khóa tài khoản"),
+    onError: () => toast.error(t("admin.accountLockFailed")),
   });
 
   const unlockMutation = useMutation({
     mutationFn: () => unlockUser(userId),
     onSuccess: () => {
-      toast.success("Đã mở khóa tài khoản");
+      toast.success(t("admin.accountUnlocked"));
       queryClient.invalidateQueries({ queryKey: ["admin", "user", userId] });
     },
-    onError: () => toast.error("Không thể mở khóa tài khoản"),
+    onError: () => toast.error(t("admin.accountUnlockFailed")),
   });
 
   const resetPwMutation = useMutation({
     mutationFn: (pw: string) => resetUserPassword(userId, pw),
     onSuccess: () => {
-      toast.success("Đã đặt lại mật khẩu thành công");
+      toast.success(t("admin.passwordReset"));
       setShowResetPwModal(false);
       setNewPassword("");
     },
-    onError: () => toast.error("Lỗi đặt lại mật khẩu"),
+    onError: () => toast.error(t("admin.passwordResetFailed")),
   });
 
   const notifyMutation = useMutation({
@@ -174,11 +176,11 @@ const AdminUserDetailPage = () => {
         type: notifyForm.type,
       }),
     onSuccess: () => {
-      toast.success("Đã gửi thông báo tới người dùng");
+      toast.success(t("admin.notificationSent"));
       setShowNotifyModal(false);
       setNotifyForm({ title: "", message: "", type: "INFO" });
     },
-    onError: () => toast.error("Không thể gửi thông báo"),
+    onError: () => toast.error(t("admin.notificationSendFailed")),
   });
 
   const statistics = useMemo(() => {
@@ -205,14 +207,16 @@ const AdminUserDetailPage = () => {
   }, [transactionsData]);
 
   const formatCurrency = (value: number) =>
-    new Intl.NumberFormat("vi-VN", {
+    new Intl.NumberFormat(i18n.language.startsWith("en") ? "en-US" : "vi-VN", {
       style: "currency",
       currency: "VND",
       maximumFractionDigits: 0,
     }).format(value);
 
   const formatDate = (dateString: string) =>
-    format(new Date(dateString), "dd/MM/yyyy", { locale: vi });
+    format(new Date(dateString), "dd/MM/yyyy", {
+      locale: i18n.language.startsWith("en") ? enUS : vi,
+    });
 
   if (userLoading) {
     return (
@@ -227,14 +231,14 @@ const AdminUserDetailPage = () => {
       <div className="flex items-center justify-center h-96">
         <div className="text-center">
           <h2 className="text-2xl font-bold mb-2 text-slate-800 dark:text-white">
-            Không tìm thấy người dùng
+            {t("admin.userNotFound")}
           </h2>
           <button
             type="button"
             onClick={() => navigate("/admin/users")}
             className="btn bg-[#0EA5E9] hover:bg-[#0284C7] text-white border-none mt-3"
           >
-            Quay lại danh sách
+            {t("admin.backToUserList")}
           </button>
         </div>
       </div>
@@ -250,16 +254,16 @@ const AdminUserDetailPage = () => {
             type="button"
             onClick={() => navigate("/admin/users")}
             className="w-10 h-10 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-center text-slate-600 dark:text-slate-300 hover:border-[#0EA5E9] hover:text-[#0EA5E9] transition-colors shrink-0"
-            title="Quay lại"
+            title={t("admin.back")}
           >
             <FaArrowLeft />
           </button>
           <div>
             <h1 className="text-xl sm:text-2xl font-extrabold text-slate-800 dark:text-white tracking-tight">
-              Hồ sơ chi tiết người dùng
+              {t("admin.userDetails")}
             </h1>
             <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
-              ID #{user.id} • Quản lý thông tin, thông báo và giao dịch
+              ID #{user.id} • {t("admin.manageUserInfoNotificationsTransactions")}
             </p>
           </div>
         </div>
@@ -270,14 +274,14 @@ const AdminUserDetailPage = () => {
             onClick={() => setShowNotifyModal(true)}
             className="btn btn-sm sm:btn-md btn-outline border-sky-500 text-sky-600 dark:text-sky-400 hover:bg-sky-50 dark:hover:bg-sky-950/40 gap-2"
           >
-            <FaBell /> Gửi thông báo
+            <FaBell /> {t("admin.sendNotification")}
           </button>
           <button
             type="button"
             onClick={() => setShowAddModal(true)}
             className="btn btn-sm sm:btn-md border-none bg-[#0EA5E9] text-white gap-2 shadow-md"
           >
-            <FaPlus /> Thêm giao dịch
+            <FaPlus /> {t("admin.addTransaction")}
           </button>
         </div>
       </div>
@@ -329,11 +333,13 @@ const AdminUserDetailPage = () => {
                     <FaEnvelope className="text-sky-500" /> {user.email}
                   </span>
                   <span className="inline-flex items-center gap-1.5">
-                    <FaPhone className="text-teal-500" /> {user.phone || "Chưa cập nhật"}
+                    <FaPhone className="text-teal-500" /> {user.phone || t("admin.notUpdated")}
                   </span>
                   <span className="inline-flex items-center gap-1.5">
-                    <FaCalendarAlt className="text-indigo-500" /> Tham gia:{" "}
-                    {format(new Date(user.createdAt), "dd/MM/yyyy HH:mm", { locale: vi })}
+                    <FaCalendarAlt className="text-indigo-500" /> {t("admin.joined")}:{" "}
+                    {format(new Date(user.createdAt), "dd/MM/yyyy HH:mm", {
+                      locale: i18n.language.startsWith("en") ? enUS : vi,
+                    })}
                   </span>
                 </div>
               </div>
@@ -348,7 +354,7 @@ const AdminUserDetailPage = () => {
                   disabled={lockMutation.isPending}
                   className="btn btn-sm bg-rose-50 dark:bg-rose-950/50 text-rose-600 dark:text-rose-400 border-rose-200 dark:border-rose-800 hover:bg-rose-100 gap-1.5"
                 >
-                  <FaLock size={12} /> Khóa tài khoản
+                  <FaLock size={12} /> {t("admin.lockAccount")}
                 </button>
               ) : (
                 <button
@@ -357,7 +363,7 @@ const AdminUserDetailPage = () => {
                   disabled={unlockMutation.isPending}
                   className="btn btn-sm bg-sky-50 dark:bg-sky-950/50 text-sky-600 dark:text-sky-400 border-sky-200 dark:border-sky-800 hover:bg-sky-100 gap-1.5"
                 >
-                  <FaLockOpen size={12} /> Mở khóa
+                  <FaLockOpen size={12} /> {t("admin.unlock")}
                 </button>
               )}
               <button
@@ -365,7 +371,7 @@ const AdminUserDetailPage = () => {
                 onClick={() => setShowResetPwModal(true)}
                 className="btn btn-sm bg-sky-50 dark:bg-sky-950/50 text-sky-600 dark:text-sky-400 border-sky-200 dark:border-sky-800 hover:bg-sky-100 gap-1.5"
               >
-                <FaKey size={12} /> Đặt lại mật khẩu
+                <FaKey size={12} /> {t("admin.resetPassword")}
               </button>
             </div>
           </div>
@@ -377,7 +383,7 @@ const AdminUserDetailPage = () => {
         <div className="bg-white dark:bg-slate-800 rounded-2xl p-4 sm:p-5 border border-slate-200/70 dark:border-slate-700 shadow-sm">
           <div className="flex items-center justify-between">
             <span className="text-xs font-bold uppercase tracking-wider text-slate-400">
-              Tổng giao dịch
+              {t("admin.totalTransactions")}
             </span>
             <div className="w-9 h-9 rounded-xl bg-sky-50 dark:bg-sky-900/40 text-sky-500 flex items-center justify-center">
               <FaReceipt />
@@ -391,7 +397,7 @@ const AdminUserDetailPage = () => {
         <div className="bg-white dark:bg-slate-800 rounded-2xl p-4 sm:p-5 border border-slate-200/70 dark:border-slate-700 shadow-sm">
           <div className="flex items-center justify-between">
             <span className="text-xs font-bold uppercase tracking-wider text-slate-400">
-              Thu nhập (trang)
+              {t("admin.incomePage")}
             </span>
             <div className="w-9 h-9 rounded-xl bg-emerald-50 dark:bg-emerald-900/40 text-emerald-500 flex items-center justify-center">
               <FaArrowDown />
@@ -405,7 +411,7 @@ const AdminUserDetailPage = () => {
         <div className="bg-white dark:bg-slate-800 rounded-2xl p-4 sm:p-5 border border-slate-200/70 dark:border-slate-700 shadow-sm">
           <div className="flex items-center justify-between">
             <span className="text-xs font-bold uppercase tracking-wider text-slate-400">
-              Chi tiêu (trang)
+              {t("admin.expensePage")}
             </span>
             <div className="w-9 h-9 rounded-xl bg-rose-50 dark:bg-rose-900/40 text-rose-500 flex items-center justify-center">
               <FaArrowUp />
@@ -419,7 +425,7 @@ const AdminUserDetailPage = () => {
         <div className="bg-white dark:bg-slate-800 rounded-2xl p-4 sm:p-5 border border-slate-200/70 dark:border-slate-700 shadow-sm">
           <div className="flex items-center justify-between">
             <span className="text-xs font-bold uppercase tracking-wider text-slate-400">
-              Chênh lệch
+              {t("admin.balance")}
             </span>
             <div className="w-9 h-9 rounded-xl bg-indigo-50 dark:bg-indigo-900/40 text-indigo-500 flex items-center justify-center font-bold">
               ₫
@@ -440,10 +446,10 @@ const AdminUserDetailPage = () => {
       <div className="bg-white dark:bg-slate-800 border border-slate-200/70 dark:border-slate-700 rounded-2xl shadow-sm overflow-hidden">
         <div className="px-5 sm:px-6 py-4 border-b border-slate-100 dark:border-slate-700 flex items-center justify-between">
           <h3 className="text-base sm:text-lg font-bold text-slate-800 dark:text-white">
-            Lịch sử giao dịch của người dùng
+            {t("admin.userTransactionHistory")}
           </h3>
           <span className="text-xs font-semibold text-slate-400">
-            Tổng {transactionsData?.totalElements ?? 0} giao dịch
+            {t("admin.total")} {transactionsData?.totalElements ?? 0} {t("admin.transactions").toLowerCase()}
           </span>
         </div>
 
@@ -455,17 +461,17 @@ const AdminUserDetailPage = () => {
           <div className="flex flex-col items-center justify-center h-64 p-6 text-center">
             <FaReceipt className="text-5xl text-slate-300 dark:text-slate-600 mb-3" />
             <h3 className="text-lg font-bold text-slate-700 dark:text-slate-200 mb-1">
-              Chưa có giao dịch
+              {t("admin.noTransactions")}
             </h3>
             <p className="text-sm text-slate-400 mb-4">
-              Bạn có thể thêm giao dịch hỗ trợ cho người dùng này.
+              {t("admin.addTransactionForUserHint")}
             </p>
             <button
               type="button"
               onClick={() => setShowAddModal(true)}
               className="btn btn-sm bg-[#0EA5E9] hover:bg-[#0284C7] text-white border-none gap-1.5"
             >
-              <FaPlus /> Thêm giao dịch đầu tiên
+              <FaPlus /> {t("admin.addFirstTransaction")}
             </button>
           </div>
         ) : (
@@ -476,22 +482,22 @@ const AdminUserDetailPage = () => {
                 <thead>
                   <tr className="bg-slate-50 dark:bg-slate-900/70 border-b border-slate-200 dark:border-slate-700">
                     <th className="px-5 py-3 text-left text-[11px] font-bold text-slate-500 uppercase">
-                      Ngày
+                      {t("admin.date")}
                     </th>
                     <th className="px-5 py-3 text-left text-[11px] font-bold text-slate-500 uppercase">
-                      Danh mục
+                      {t("admin.category")}
                     </th>
                     <th className="px-5 py-3 text-left text-[11px] font-bold text-slate-500 uppercase">
-                      Số tiền
+                      {t("admin.amount")}
                     </th>
                     <th className="px-5 py-3 text-left text-[11px] font-bold text-slate-500 uppercase">
-                      Ghi chú
+                      {t("admin.note")}
                     </th>
                     <th className="px-5 py-3 text-left text-[11px] font-bold text-slate-500 uppercase">
-                      Địa điểm
+                      {t("admin.location")}
                     </th>
                     <th className="px-5 py-3 text-right text-[11px] font-bold text-slate-500 uppercase">
-                      Thao tác
+                      {t("admin.actions")}
                     </th>
                   </tr>
                 </thead>
@@ -518,7 +524,7 @@ const AdminUserDetailPage = () => {
                               <CategoryIcon icon={transaction.category?.icon} className="w-4 h-4" />
                             </div>
                             <span className="font-semibold text-sm text-slate-800 dark:text-white">
-                              {transaction.category?.name || "Không có danh mục"}
+                              {transaction.category?.name || t("admin.noCategory")}
                             </span>
                           </div>
                         </td>
@@ -549,7 +555,7 @@ const AdminUserDetailPage = () => {
                                 setShowEditModal(true);
                               }}
                               className="w-8 h-8 rounded-lg bg-sky-50 dark:bg-sky-950/50 hover:bg-sky-100 text-sky-600 flex items-center justify-center"
-                              title="Sửa"
+                              title={t("common.edit")}
                             >
                               <FaPen size={12} />
                             </button>
@@ -560,7 +566,7 @@ const AdminUserDetailPage = () => {
                                 setShowDeleteModal(true);
                               }}
                               className="w-8 h-8 rounded-lg bg-rose-50 dark:bg-rose-950/50 hover:bg-rose-100 text-rose-600 flex items-center justify-center"
-                              title="Xóa"
+                              title={t("common.delete")}
                             >
                               <FaTrash size={12} />
                             </button>
@@ -592,7 +598,7 @@ const AdminUserDetailPage = () => {
                         </div>
                         <div className="min-w-0">
                           <p className="font-bold text-sm text-slate-800 dark:text-white truncate">
-                            {t.category?.name || "Không có danh mục"}
+                            {t.category?.name || i18n.t("admin.noCategory")}
                           </p>
                           <p className="text-xs text-slate-400">{formatDate(t.transactionDate)}</p>
                         </div>
@@ -616,7 +622,7 @@ const AdminUserDetailPage = () => {
                         }}
                         className="btn btn-xs btn-ghost text-sky-600"
                       >
-                        <FaPen /> Sửa
+                        <FaPen /> {i18n.t("common.edit")}
                       </button>
                       <button
                         type="button"
@@ -626,7 +632,7 @@ const AdminUserDetailPage = () => {
                         }}
                         className="btn btn-xs btn-ghost text-rose-600"
                       >
-                        <FaTrash /> Xóa
+                        <FaTrash /> {i18n.t("common.delete")}
                       </button>
                     </div>
                   </div>
@@ -640,7 +646,7 @@ const AdminUserDetailPage = () => {
         {transactionsData && transactionsData.totalPages > 1 && (
           <div className="flex flex-col sm:flex-row items-center justify-between gap-3 p-4 border-t border-slate-100 dark:border-slate-700">
             <div className="text-xs sm:text-sm text-slate-500">
-              Trang {page + 1} / {transactionsData.totalPages} ({transactionsData.totalElements} mục)
+              {t("admin.page")} {page + 1} / {transactionsData.totalPages} ({transactionsData.totalElements} {t("admin.items")})
             </div>
             <div className="flex items-center gap-2">
               <button
@@ -649,7 +655,7 @@ const AdminUserDetailPage = () => {
                 onClick={() => setPage((p) => Math.max(0, p - 1))}
                 disabled={page === 0}
               >
-                Trước
+                {t("admin.previous")}
               </button>
               <button
                 type="button"
@@ -657,7 +663,7 @@ const AdminUserDetailPage = () => {
                 onClick={() => setPage((p) => Math.min(transactionsData.totalPages - 1, p + 1))}
                 disabled={page >= transactionsData.totalPages - 1}
               >
-                Sau
+                {t("admin.next")}
               </button>
             </div>
           </div>
@@ -676,7 +682,7 @@ const AdminUserDetailPage = () => {
             >
               <div className="flex items-center justify-between mb-4">
                 <h2 className="text-lg font-bold text-slate-800 dark:text-white">
-                  Thêm giao dịch cho {user.fullName}
+                  {t("admin.addTransactionFor")} {user.fullName}
                 </h2>
                 <button
                   type="button"
@@ -716,7 +722,7 @@ const AdminUserDetailPage = () => {
               className="bg-white dark:bg-slate-800 rounded-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto p-6 shadow-2xl"
             >
               <div className="flex items-center justify-between mb-4">
-                <h2 className="text-lg font-bold text-slate-800 dark:text-white">Sửa giao dịch</h2>
+                <h2 className="text-lg font-bold text-slate-800 dark:text-white">{t("admin.editTransaction")}</h2>
                 <button
                   type="button"
                   onClick={() => {
@@ -776,10 +782,10 @@ const AdminUserDetailPage = () => {
               exit={{ opacity: 0, scale: 0.95 }}
               className="bg-white dark:bg-slate-800 rounded-2xl w-full max-w-md p-6 shadow-2xl"
             >
-              <h2 className="text-lg font-bold text-rose-600 mb-2">Xác nhận xóa giao dịch</h2>
+              <h2 className="text-lg font-bold text-rose-600 mb-2">{t("admin.confirmDeleteTransaction")}</h2>
               <p className="text-sm text-slate-600 dark:text-slate-300 mb-6">
-                Bạn có chắc muốn xóa giao dịch{" "}
-                <strong>{formatCurrency(Number(editingTransaction.amount || 0))}</strong> vào ngày{" "}
+                {t("admin.confirmDeleteTransactionMessage")}{" "}
+                <strong>{formatCurrency(Number(editingTransaction.amount || 0))}</strong> {t("admin.onDate")}{" "}
                 <strong>{formatDate(editingTransaction.transactionDate)}</strong>?
               </p>
               <div className="flex justify-end gap-3">
@@ -791,7 +797,7 @@ const AdminUserDetailPage = () => {
                   }}
                   className="btn btn-sm btn-ghost"
                 >
-                  Hủy
+                  {t("common.cancel")}
                 </button>
                 <button
                   type="button"
@@ -799,7 +805,7 @@ const AdminUserDetailPage = () => {
                   className="btn btn-sm btn-error text-white"
                   disabled={deleteMutation.isPending}
                 >
-                  {deleteMutation.isPending ? "Đang xóa..." : "Xóa"}
+                  {deleteMutation.isPending ? t("admin.deleting") : t("common.delete")}
                 </button>
               </div>
             </motion.div>
@@ -819,7 +825,7 @@ const AdminUserDetailPage = () => {
             >
               <div className="flex items-center justify-between">
                 <h2 className="text-lg font-bold text-slate-800 dark:text-white">
-                  Đặt lại mật khẩu cho {user.fullName}
+                  {t("admin.resetPasswordFor")} {user.fullName}
                 </h2>
                 <button
                   type="button"
@@ -833,7 +839,7 @@ const AdminUserDetailPage = () => {
                 type="password"
                 value={newPassword}
                 onChange={(e) => setNewPassword(e.target.value)}
-                placeholder="Nhập mật khẩu mới (tối thiểu 6 ký tự)"
+                placeholder={t("admin.enterNewPassword")}
                 className="w-full px-4 py-2.5 border border-slate-200 dark:border-slate-700 rounded-xl bg-slate-50 dark:bg-slate-900"
               />
               <div className="flex justify-end gap-2">
@@ -842,21 +848,21 @@ const AdminUserDetailPage = () => {
                   onClick={() => setShowResetPwModal(false)}
                   className="btn btn-sm btn-ghost"
                 >
-                  Hủy
+                  {t("common.cancel")}
                 </button>
                 <button
                   type="button"
                   disabled={resetPwMutation.isPending}
                   onClick={() => {
                     if (newPassword.length < 6) {
-                      toast.error("Mật khẩu phải có ít nhất 6 ký tự");
+                      toast.error(t("admin.passwordMinLengthError"));
                       return;
                     }
                     resetPwMutation.mutate(newPassword);
                   }}
                   className="btn btn-sm bg-[#0EA5E9] hover:bg-[#0284C7] text-white border-none"
                 >
-                  {resetPwMutation.isPending ? "Đang lưu..." : "Xác nhận"}
+                  {resetPwMutation.isPending ? t("admin.saving") : t("common.confirm")}
                 </button>
               </div>
             </motion.div>
@@ -876,7 +882,7 @@ const AdminUserDetailPage = () => {
             >
               <div className="flex items-center justify-between">
                 <h2 className="text-lg font-bold text-slate-800 dark:text-white">
-                  Gửi thông báo tới {user.fullName}
+                  {t("admin.sendNotificationTo")} {user.fullName}
                 </h2>
                 <button
                   type="button"
@@ -889,7 +895,7 @@ const AdminUserDetailPage = () => {
               <div className="space-y-3">
                 <div>
                   <label className="block text-xs font-bold text-slate-500 uppercase mb-1">
-                    Loại thông báo
+                    {t("admin.notificationType")}
                   </label>
                   <select
                     value={notifyForm.type}
@@ -898,33 +904,33 @@ const AdminUserDetailPage = () => {
                     }
                     className="w-full px-3.5 py-2.5 border border-slate-200 dark:border-slate-700 rounded-xl bg-slate-50 dark:bg-slate-900 text-sm"
                   >
-                    <option value="INFO">Thông tin (INFO)</option>
-                    <option value="SUCCESS">Thành công (SUCCESS)</option>
-                    <option value="WARNING">Cảnh báo (WARNING)</option>
-                    <option value="ERROR">Khẩn cấp (ERROR)</option>
+                    <option value="INFO">{t("admin.infoType")} (INFO)</option>
+                    <option value="SUCCESS">{t("admin.successType")} (SUCCESS)</option>
+                    <option value="WARNING">{t("admin.warningType")} (WARNING)</option>
+                    <option value="ERROR">{t("admin.urgentType")} (ERROR)</option>
                   </select>
                 </div>
                 <div>
                   <label className="block text-xs font-bold text-slate-500 uppercase mb-1">
-                    Tiêu đề *
+                    {t("admin.title")} *
                   </label>
                   <input
                     type="text"
                     value={notifyForm.title}
                     onChange={(e) => setNotifyForm({ ...notifyForm, title: e.target.value })}
-                    placeholder="VD: Thông báo cập nhật tài khoản..."
+                    placeholder={t("admin.userNotificationTitlePlaceholder")}
                     className="w-full px-3.5 py-2.5 border border-slate-200 dark:border-slate-700 rounded-xl bg-slate-50 dark:bg-slate-900 text-sm"
                   />
                 </div>
                 <div>
                   <label className="block text-xs font-bold text-slate-500 uppercase mb-1">
-                    Nội dung *
+                    {t("admin.content")} *
                   </label>
                   <textarea
                     rows={4}
                     value={notifyForm.message}
                     onChange={(e) => setNotifyForm({ ...notifyForm, message: e.target.value })}
-                    placeholder="Nhập nội dung thông báo..."
+                    placeholder={t("admin.notificationContentPlaceholder")}
                     className="w-full px-3.5 py-2.5 border border-slate-200 dark:border-slate-700 rounded-xl bg-slate-50 dark:bg-slate-900 text-sm resize-none"
                   />
                 </div>
@@ -935,14 +941,14 @@ const AdminUserDetailPage = () => {
                   onClick={() => setShowNotifyModal(false)}
                   className="btn btn-sm btn-ghost"
                 >
-                  Hủy
+                  {t("common.cancel")}
                 </button>
                 <button
                   type="button"
                   disabled={notifyMutation.isPending}
                   onClick={() => {
                     if (!notifyForm.title.trim() || !notifyForm.message.trim()) {
-                      toast.error("Vui lòng nhập đầy đủ tiêu đề và nội dung");
+                      toast.error(t("admin.notificationTitleMessageRequired"));
                       return;
                     }
                     notifyMutation.mutate();
@@ -950,7 +956,7 @@ const AdminUserDetailPage = () => {
                   className="btn btn-sm bg-sky-500 hover:bg-sky-600 text-white border-none gap-1.5"
                 >
                   <FaPaperPlane size={12} />
-                  {notifyMutation.isPending ? "Đang gửi..." : "Gửi ngay"}
+                  {notifyMutation.isPending ? t("admin.sending") : t("admin.sendNow")}
                 </button>
               </div>
             </motion.div>

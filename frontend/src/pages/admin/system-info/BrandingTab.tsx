@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import toast from "react-hot-toast";
 import { FaImage, FaSave, FaUpload, FaTag } from "react-icons/fa";
@@ -18,6 +19,7 @@ const EMPTY_BRANDING: BrandingInfo = {
 };
 
 const BrandingTab = () => {
+  const { t } = useTranslation();
   const queryClient = useQueryClient();
   const [form, setForm] = useState<BrandingInfo>(EMPTY_BRANDING);
   const [uploadingLogo, setUploadingLogo] = useState(false);
@@ -34,23 +36,23 @@ const BrandingTab = () => {
   const saveMutation = useMutation({
     mutationFn: updateAdminBrandingInfo,
     onSuccess: (res) => {
-      toast.success(res?.message || "Cập nhật tên và logo hệ thống thành công");
+      toast.success(res?.message || t("admin.brandingSaved"));
       queryClient.invalidateQueries({ queryKey: ["admin", "system-info", "branding"] });
       queryClient.invalidateQueries({ queryKey: ["admin", "system-info", "version"] });
       queryClient.invalidateQueries({ queryKey: ["public", "system-info"] });
     },
-    onError: () => toast.error("Không thể cập nhật tên và logo hệ thống"),
+    onError: () => toast.error(t("admin.brandingSaveFailed")),
   });
 
   const handleUploadLogo = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
     if (!file.type.startsWith("image/")) {
-      toast.error("Vui lòng chọn file hình ảnh hợp lệ");
+      toast.error(t("admin.validImageRequired"));
       return;
     }
     if (file.size > 5 * 1024 * 1024) {
-      toast.error("Dung lượng ảnh logo tối đa 5MB");
+      toast.error(t("admin.logoSizeLimit"));
       return;
     }
     setUploadingLogo(true);
@@ -60,11 +62,11 @@ const BrandingTab = () => {
       if (updated?.logoUrl) {
         setForm((prev) => ({ ...prev, logoUrl: updated.logoUrl }));
       }
-      toast.success("Đã tải lên logo mới và cập nhật hệ thống");
+      toast.success(t("admin.logoUploaded"));
       queryClient.invalidateQueries({ queryKey: ["admin", "system-info", "branding"] });
       queryClient.invalidateQueries({ queryKey: ["public", "system-info"] });
     } catch {
-      toast.error("Tải lên logo thất bại");
+      toast.error(t("admin.logoUploadFailed"));
     } finally {
       setUploadingLogo(false);
       e.target.value = "";
@@ -88,7 +90,7 @@ const BrandingTab = () => {
         onSubmit={(e) => {
           e.preventDefault();
           if (!form.systemName.trim()) {
-            toast.error("Tên hệ thống không được để trống");
+            toast.error(t("admin.systemNameRequired"));
             return;
           }
           saveMutation.mutate(form);
@@ -101,10 +103,10 @@ const BrandingTab = () => {
           </div>
           <div>
             <h3 className="text-lg font-bold text-slate-800 dark:text-white">
-              Cập nhật Tên &amp; Logo hệ thống
+              {t("admin.brandingTab")}
             </h3>
             <p className="text-xs text-slate-500">
-              Thay đổi đồng bộ lên Website công khai, Header người dùng và trang đăng nhập
+              {t("admin.brandingDescription")}
             </p>
           </div>
         </div>
@@ -112,7 +114,7 @@ const BrandingTab = () => {
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
             <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">
-              Tên hệ thống *
+              {t("admin.systemName")} *
             </label>
             <input
               type="text"
@@ -126,7 +128,7 @@ const BrandingTab = () => {
 
           <div>
             <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">
-              Tên viết tắt
+              {t("admin.shortName")}
             </label>
             <input
               type="text"
@@ -140,7 +142,7 @@ const BrandingTab = () => {
 
         <div>
           <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">
-            Đường dẫn Logo (hoặc tải ảnh lên bên dưới)
+            {t("admin.logoPath")}
           </label>
           <div className="flex flex-col sm:flex-row gap-3">
             <input
@@ -152,7 +154,7 @@ const BrandingTab = () => {
             />
             <label className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-sky-50 dark:bg-sky-950/40 hover:bg-sky-100 dark:hover:bg-sky-900/50 text-sky-600 dark:text-sky-300 border border-sky-200 dark:border-sky-800 text-sm font-semibold cursor-pointer transition-colors">
               <FaUpload />
-              <span>{uploadingLogo ? "Đang tải..." : "Tải ảnh logo"}</span>
+              <span>{uploadingLogo ? t("admin.uploading") : t("admin.uploadLogo")}</span>
               <input
                 type="file"
                 accept="image/*"
@@ -166,13 +168,13 @@ const BrandingTab = () => {
 
         <div>
           <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">
-            Favicon URL (tùy chọn)
+            {t("admin.faviconOptional")}
           </label>
           <input
             type="text"
             value={form.faviconUrl}
             onChange={(e) => setForm({ ...form, faviconUrl: e.target.value })}
-            placeholder="Để trống nếu dùng mặc định"
+            placeholder={t("admin.leaveBlankForDefault")}
             className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-sm"
           />
         </div>
@@ -184,7 +186,7 @@ const BrandingTab = () => {
             className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#0EA5E9] hover:bg-[#0284C7] text-white font-bold text-sm shadow-md transition-all disabled:opacity-50"
           >
             <FaSave />
-            {saveMutation.isPending ? "Đang lưu..." : "Lưu tên & logo"}
+            {saveMutation.isPending ? t("admin.saving") : t("admin.saveBranding")}
           </button>
         </div>
       </form>
@@ -193,7 +195,7 @@ const BrandingTab = () => {
       <div className="bg-white dark:bg-slate-800 rounded-2xl p-6 border border-slate-200/70 dark:border-slate-700 shadow-sm space-y-5">
         <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-400">
           <FaImage className="text-sky-500" />
-          Xem trước hiển thị
+          {t("admin.livePreview")}
         </div>
 
         <div className="flex flex-col items-center justify-center p-6 rounded-2xl bg-gradient-to-br from-sky-50 to-teal-50 dark:from-slate-900 dark:to-slate-900 border border-sky-100 dark:border-slate-700">
@@ -226,7 +228,7 @@ const BrandingTab = () => {
             <p className="text-sm font-bold text-slate-800 dark:text-white truncate">
               {form.systemName || "MeMe"}
             </p>
-            <p className="text-[11px] text-slate-500 truncate">Xem trước trên thanh điều hướng</p>
+            <p className="text-[11px] text-slate-500 truncate">{t("admin.navbarPreview")}</p>
           </div>
         </div>
       </div>

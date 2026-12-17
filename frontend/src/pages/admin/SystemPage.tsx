@@ -1,4 +1,5 @@
 import { useQuery, useMutation } from "@tanstack/react-query";
+import { useTranslation } from "react-i18next";
 import { motion } from "framer-motion";
 import toast from "react-hot-toast";
 import dayjs from "dayjs";
@@ -26,6 +27,7 @@ dayjs.extend(relativeTime);
  * LOGIC TỪ CODE 13 - GIỮ NGUYÊN 100%
  */
 const AdminSystemPage = () => {
+  const { t } = useTranslation();
   const backupsQuery = useQuery({
     queryKey: ["admin", "backups"],
     queryFn: async () => {
@@ -37,11 +39,11 @@ const AdminSystemPage = () => {
   const createBackupMutation = useMutation({
     mutationFn: createBackup,
     onSuccess: () => {
-      toast.success("Tạo backup thành công");
+      toast.success(t("admin.backupCreated"));
       backupsQuery.refetch();
     },
     onError: () => {
-      toast.error("Không thể tạo backup");
+      toast.error(t("admin.backupCreateFailed"));
     },
   });
 
@@ -55,9 +57,9 @@ const AdminSystemPage = () => {
       document.body.appendChild(link);
       link.click();
       link.parentNode?.removeChild(link);
-      toast.success("Đang tải file backup…");
+      toast.success(t("admin.backupDownloading"));
     } catch {
-      toast.error("Không thể tải file");
+      toast.error(t("admin.backupDownloadFailed"));
     }
   };
 
@@ -80,7 +82,7 @@ const AdminSystemPage = () => {
       <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 pt-[10px]">
         <div className="mb-8">
           <h1 className="text-3xl font-bold mb-2 text-slate-800 dark:text-slate-100 tracking-tight">
-            Cấu hình hệ thống
+            {t("admin.systemConfiguration")}
           </h1>
 
           <div className="flex items-center gap-2 group">
@@ -90,7 +92,7 @@ const AdminSystemPage = () => {
             </span>
 
             <span className="text-[13px] font-medium text-slate-400">
-              Quản lý backup dữ liệu và cấu hình hệ thống
+              {t("admin.backupManagementDescription")}
             </span>
           </div>
         </div>
@@ -103,12 +105,12 @@ const AdminSystemPage = () => {
           {createBackupMutation.isPending ? (
             <>
               <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
-              <span className="font-bold">Đang tạo backup…</span>
+              <span className="font-bold">{t("admin.creatingBackup")}</span>
             </>
           ) : (
             <>
               <FaPlus size={14} />
-              <span className="font-bold">Tạo backup mới</span>
+              <span className="font-bold">{t("admin.createBackup")}</span>
             </>
           )}
         </button>
@@ -133,8 +135,8 @@ const AdminSystemPage = () => {
             <p className="text-xs font-semibold text-teal-400 uppercase tracking-wider">
               Database
             </p>
-            <p className="text-2xl font-black text-slate-800">Hoạt động</p>
-            <p className="text-xs text-slate-400">Kết nối ổn định</p>
+            <p className="text-2xl font-black text-slate-800">{t("admin.operational")}</p>
+            <p className="text-xs text-slate-400">{t("admin.stableConnection")}</p>
           </div>
         </motion.div>
 
@@ -179,7 +181,7 @@ const AdminSystemPage = () => {
             <p className="text-xs font-semibold text-teal-400 uppercase tracking-wider">
               Security
             </p>
-            <p className="text-2xl font-black text-slate-800">Bảo mật</p>
+            <p className="text-2xl font-black text-slate-800">{t("admin.secure")}</p>
             <p className="text-xs text-slate-400">SSL Active</p>
           </div>
         </motion.div>
@@ -198,10 +200,10 @@ const AdminSystemPage = () => {
             </div>
             <div>
               <h2 className="text-xl font-bold text-slate-800">
-                Danh sách backup gần đây
+                {t("admin.recentBackups")}
               </h2>
               <p className="text-sm text-slate-500">
-                {backupsQuery.data?.length || 0} file backup
+                {backupsQuery.data?.length || 0} {t("admin.backupFiles")}
               </p>
             </div>
           </div>
@@ -212,7 +214,7 @@ const AdminSystemPage = () => {
               <div className="flex flex-col items-center gap-4">
                 <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-teal-500"></div>
                 <p className="text-slate-600 font-medium">
-                  Đang tải dữ liệu...
+                  {t("common.loading")}
                 </p>
               </div>
             </div>
@@ -222,10 +224,10 @@ const AdminSystemPage = () => {
                 <FaFileArchive className="text-4xl text-slate-400" />
               </div>
               <h3 className="text-xl font-bold text-slate-800 mb-2">
-                Chưa có backup nào
+                {t("admin.noBackups")}
               </h3>
               <p className="text-slate-500 text-center mb-4">
-                Hãy tạo backup đầu tiên để bảo vệ dữ liệu của bạn
+                {t("admin.firstBackupHint")}
               </p>
               <button
                 onClick={() => createBackupMutation.mutate()}
@@ -233,7 +235,7 @@ const AdminSystemPage = () => {
                 className="btn border-none bg-[#0EA5E9] hover:bg-[#0284C7] text-white gap-2"
               >
                 <FaPlus />
-                Tạo backup đầu tiên
+                {t("admin.createFirstBackup")}
               </button>
             </div>
           ) : (
@@ -246,14 +248,14 @@ const AdminSystemPage = () => {
                       File
                     </th>
                     <th className="px-6 py-4 text-left text-xs font-bold text-slate-600 uppercase tracking-wider">
-                      Kích thước
+                      {t("admin.size")}
                     </th>
                     <th className="px-6 py-4 text-left text-xs font-bold text-slate-600 uppercase tracking-wider">
                       <FaClock className="inline mr-2" />
-                      Thời gian
+                      {t("admin.time")}
                     </th>
                     <th className="px-6 py-4 text-right text-xs font-bold text-slate-600 uppercase tracking-wider">
-                      Thao tác
+                      {t("admin.actions")}
                     </th>
                   </tr>
                 </thead>
@@ -294,7 +296,7 @@ const AdminSystemPage = () => {
                             className="inline-flex items-center gap-2 px-4 py-2 bg-[#0EA5E9] hover:bg-[#0284C7] text-white rounded-lg font-medium hover:shadow-lg transition-all text-sm"
                           >
                             <FaDownload size={14} />
-                            Tải về
+                            {t("admin.download")}
                           </button>
                         </td>
                       </motion.tr>
@@ -319,15 +321,15 @@ const AdminSystemPage = () => {
             </div>
             <div>
               <h3 className="text-lg font-bold text-slate-800 mb-2">
-                Lưu ý về Backup
+                {t("admin.backupNotes")}
               </h3>
               <div className="space-y-2 text-sm text-slate-600">
                 <p>
-                  • Backup được tạo tự động bao gồm toàn bộ dữ liệu database
+                  • {t("admin.backupIncludesAllData")}
                 </p>
-                <p>• Nên tạo backup định kỳ để phòng ngừa mất mát dữ liệu</p>
-                <p>• File backup được lưu trữ an toàn trên server</p>
-                <p>• Có thể tải về backup bất kỳ lúc nào để khôi phục</p>
+                <p>• {t("admin.scheduleBackups")}</p>
+                <p>• {t("admin.backupsStoredSecurely")}</p>
+                <p>• {t("admin.downloadBackupsAnytime")}</p>
               </div>
             </div>
           </div>

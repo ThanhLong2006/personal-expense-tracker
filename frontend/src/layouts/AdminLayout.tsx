@@ -1,8 +1,10 @@
 import { useState, useEffect } from 'react';
 import { Outlet } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
 import AdminSidebar from '../components/layout/AdminSidebar';
 import AdminHeader from '../components/layout/AdminHeader';
+import { usePublicSystemInfo } from '../hooks/usePublicSystemInfo';
 
 const ADMIN_REFRESH_INTERVAL_MS = 5_000;
 
@@ -12,6 +14,8 @@ const ADMIN_REFRESH_INTERVAL_MS = 5_000;
  */
 const AdminLayout = () => {
   const queryClient = useQueryClient();
+  const { i18n } = useTranslation();
+  const { info } = usePublicSystemInfo();
   const [isExpanded, setIsExpanded] = useState<boolean>(() => {
     const saved = localStorage.getItem('admin-sidebar-expanded');
     return saved !== null ? saved === 'true' : true;
@@ -24,6 +28,14 @@ const AdminLayout = () => {
       return next;
     });
   };
+
+  useEffect(() => {
+    const savedLanguage = localStorage.getItem('admin-language');
+    const language = savedLanguage || (info.defaultLanguage === 'en' ? 'en' : 'vi');
+    if (i18n.language !== language) {
+      void i18n.changeLanguage(language);
+    }
+  }, [i18n, info.defaultLanguage]);
 
   useEffect(() => {
     const t1 = setTimeout(() => window.dispatchEvent(new Event('resize')), 50);

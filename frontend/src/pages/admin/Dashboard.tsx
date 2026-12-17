@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { useQuery } from "@tanstack/react-query";
 import { motion } from "framer-motion";
 import * as XLSX from "xlsx";
@@ -11,7 +12,7 @@ import {
   endOfWeek,
   subMonths,
 } from "date-fns";
-import { vi } from "date-fns/locale";
+import { enUS, vi } from "date-fns/locale";
 import {
   ResponsiveContainer,
   AreaChart,
@@ -46,6 +47,9 @@ import {
 } from "react-icons/fa";
 
 const AdminDashboard = () => {
+  const { t, i18n } = useTranslation();
+  const dateLocale = i18n.language.startsWith("en") ? enUS : vi;
+  const numberLocale = i18n.language.startsWith("en") ? "en-US" : "vi-VN";
   const [dateRange, setDateRange] = useState<"week" | "month" | "year" | "all">("month");
 
   const { data: stats, isLoading: statsLoading } = useQuery<SystemStatistics>({
@@ -126,7 +130,7 @@ const AdminDashboard = () => {
         const date = new Date(t.transactionDate);
         const key =
           dateRange === "week"
-            ? format(date, "EEEE", { locale: vi })
+            ? format(date, "EEEE", { locale: dateLocale })
             : dateRange === "month"
             ? format(date, "dd/MM")
             : format(date, "MM/yyyy");
@@ -147,35 +151,35 @@ const AdminDashboard = () => {
   const handleExportReport = () => {
     const txs = timeStats?.transactions || recentTransactions || [];
     if (txs.length === 0) {
-      toast.error("Chưa có giao dịch để xuất báo cáo");
+      toast.error(t("admin.noTransactionsToExport"));
       return;
     }
-    const rows = txs.map((t) => ({
-      ID: t.id,
-      User: t.userFullName || t.userEmail || `User #${t.userId || "-"}`,
-      Ngày: t.transactionDate,
-      "Danh mục": t.category?.name || "",
-      "Số tiền": t.amount,
-      "Ghi chú": t.note || "",
+    const rows = txs.map((transaction) => ({
+      ID: transaction.id,
+      User: transaction.userFullName || transaction.userEmail || `User #${transaction.userId || "-"}`,
+      [t("admin.date")]: transaction.transactionDate,
+      [t("admin.category")]: transaction.category?.name || "",
+      [t("admin.amount")]: transaction.amount,
+      [t("admin.note")]: transaction.note || "",
     }));
     const ws = XLSX.utils.json_to_sheet(rows);
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, "AdminBaoCao");
     XLSX.writeFile(wb, `admin-bao-cao-${format(new Date(), "yyyy-MM-dd")}.xlsx`);
-    toast.success("Đã xuất báo cáo Excel!");
+    toast.success(t("admin.reportExported"));
   };
 
   const formatCurrency = (value: number) =>
-    new Intl.NumberFormat("vi-VN", {
+    new Intl.NumberFormat(numberLocale, {
       style: "currency",
       currency: "VND",
       maximumFractionDigits: 0,
     }).format(value);
 
   const formatDate = (dateString: string) =>
-    format(new Date(dateString), "dd/MM/yyyy", { locale: vi });
+    format(new Date(dateString), "dd/MM/yyyy", { locale: dateLocale });
 
-  const formatNumber = (val: number) => new Intl.NumberFormat("vi-VN").format(val);
+  const formatNumber = (val: number) => new Intl.NumberFormat(numberLocale).format(val);
 
   return (
     <div className="space-y-6 w-full min-w-0">
@@ -183,7 +187,7 @@ const AdminDashboard = () => {
       <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 pt-2">
         <div>
           <h1 className="text-3xl font-bold mb-2 text-slate-800 dark:text-white tracking-tight">
-            Bảng điều khiển Admin
+            {t("admin.dashboard")}
           </h1>
           <div className="flex items-center gap-2">
             <span className="relative flex h-2 w-2">
@@ -191,9 +195,9 @@ const AdminDashboard = () => {
               <span className="relative inline-flex rounded-full h-2 w-2 bg-sky-500"></span>
             </span>
             <span className="text-[13px] font-medium text-slate-400">
-              Cập nhật lúc:{" "}
+              {t("admin.updatedAt")}:{" "}
               <span className="text-slate-600 dark:text-slate-200 font-bold italic">
-                {format(new Date(), "HH:mm:ss", { locale: vi })}
+                {format(new Date(), "HH:mm:ss", { locale: dateLocale })}
               </span>
             </span>
           </div>
@@ -210,12 +214,12 @@ const AdminDashboard = () => {
           <div className="w-12 h-12 rounded-xl bg-sky-50 dark:bg-sky-950/40 flex items-center justify-center mb-4">
             <FaUsers className="text-sky-500 text-xl" />
           </div>
-          <p className="text-xs font-semibold text-sky-500 uppercase tracking-wider">Tổng Users</p>
+          <p className="text-xs font-semibold text-sky-500 uppercase tracking-wider">{t("admin.totalUsers")}</p>
           <p className="text-3xl font-black text-slate-800 dark:text-white">
             {statsLoading ? "..." : formatNumber(stats?.totalUsers || 0)}
           </p>
           <p className="text-xs text-slate-400 mt-1">
-            <span className="font-semibold text-green-500">{stats?.activeUsers || 0}</span> đang hoạt động
+            <span className="font-semibold text-green-500">{stats?.activeUsers || 0}</span> {t("admin.usersActive")}
           </p>
         </motion.div>
 
@@ -228,11 +232,11 @@ const AdminDashboard = () => {
           <div className="w-12 h-12 rounded-xl bg-sky-50 dark:bg-sky-950/40 flex items-center justify-center mb-4">
             <FaMoneyBillWave className="text-sky-500 text-xl" />
           </div>
-          <p className="text-xs font-semibold text-sky-500 uppercase tracking-wider">Tổng Giao dịch</p>
+          <p className="text-xs font-semibold text-sky-500 uppercase tracking-wider">{t("admin.totalTransactions")}</p>
           <p className="text-3xl font-black text-slate-800 dark:text-white">
             {statsLoading ? "..." : formatNumber(stats?.totalTransactions || 0)}
           </p>
-          <p className="text-xs text-slate-400 mt-1">Trong hệ thống</p>
+          <p className="text-xs text-slate-400 mt-1">{t("admin.inSystem")}</p>
         </motion.div>
 
         <motion.div
@@ -244,11 +248,11 @@ const AdminDashboard = () => {
           <div className="w-12 h-12 rounded-xl bg-sky-50 dark:bg-sky-950/40 flex items-center justify-center mb-4">
             <FaChartLine className="text-sky-500 text-xl" />
           </div>
-          <p className="text-xs font-semibold text-sky-500 uppercase tracking-wider">Tổng Số tiền</p>
+          <p className="text-xs font-semibold text-sky-500 uppercase tracking-wider">{t("admin.totalAmount")}</p>
           <p className="text-2xl font-black text-slate-800 dark:text-white">
             {statsLoading ? "..." : formatCurrency(Number(stats?.totalAmount || 0))}
           </p>
-          <p className="text-xs text-slate-400 mt-1">Tất cả giao dịch</p>
+          <p className="text-xs text-slate-400 mt-1">{t("admin.allTransactions")}</p>
         </motion.div>
 
         <motion.div
@@ -260,7 +264,7 @@ const AdminDashboard = () => {
           <div className="w-12 h-12 rounded-xl bg-sky-50 dark:bg-sky-950/40 flex items-center justify-center mb-4">
             <FaClock className="text-sky-500 text-xl" />
           </div>
-          <p className="text-xs font-semibold text-sky-500 uppercase tracking-wider">Hôm nay</p>
+          <p className="text-xs font-semibold text-sky-500 uppercase tracking-wider">{t("admin.today")}</p>
           <p className="text-3xl font-black text-slate-800 dark:text-white">
             {formatNumber(todayStats?.count || 0)}
           </p>
@@ -284,7 +288,7 @@ const AdminDashboard = () => {
                   : "text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700"
               }`}
             >
-              {r === "week" ? "Tuần" : r === "month" ? "Tháng" : r === "year" ? "Năm" : "Tất cả"}
+              {r === "week" ? t("admin.week") : r === "month" ? t("admin.month") : r === "year" ? t("admin.year") : t("admin.all")}
             </button>
           ))}
         </div>
@@ -307,13 +311,13 @@ const AdminDashboard = () => {
       >
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-xl font-bold text-slate-800 dark:text-white tracking-tight">
-            Giao dịch theo thời gian
+            {t("admin.transactionsOverTime")}
           </h2>
           <span className="text-xs text-slate-500 dark:text-slate-400">
-            {dateRange === "week" && "7 ngày gần đây"}
-            {dateRange === "month" && "Tháng này"}
-            {dateRange === "year" && "Năm nay"}
-            {dateRange === "all" && "12 tháng gần đây"}
+            {dateRange === "week" && t("admin.last7Days")}
+            {dateRange === "month" && t("admin.thisMonth")}
+            {dateRange === "year" && t("admin.thisYear")}
+            {dateRange === "all" && t("admin.last12Months")}
           </span>
         </div>
 
@@ -350,7 +354,7 @@ const AdminDashboard = () => {
                 }}
               />
               <RechartsTooltip
-                formatter={(value: number) => [formatCurrency(value), "Tổng tiền"]}
+                formatter={(value: number) => [formatCurrency(value), t("admin.totalAmount")]}
               />
               <Area
                 type="monotone"
@@ -369,16 +373,16 @@ const AdminDashboard = () => {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 w-full min-w-0">
         <div className="min-w-0 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-[1.5rem] p-6 shadow-sm">
           <h3 className="text-xl font-bold text-slate-800 dark:text-white mb-6">
-            Thống kê người dùng
+            {t("admin.userStatistics")}
           </h3>
           <div className="h-[260px] w-full min-w-0">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart
                 data={[
-                  { name: "Tổng", value: stats?.totalUsers || 0, fill: "#0EA5E9" },
-                  { name: "Hoạt động", value: stats?.activeUsers || 0, fill: "#14B8A6" },
+                  { name: t("admin.total"), value: stats?.totalUsers || 0, fill: "#0EA5E9" },
+                  { name: t("admin.active"), value: stats?.activeUsers || 0, fill: "#14B8A6" },
                   {
-                    name: "Vô hiệu",
+                    name: t("admin.disabled"),
                     value: Math.max(0, (stats?.totalUsers || 0) - (stats?.activeUsers || 0)),
                     fill: "#F97316",
                   },
@@ -396,7 +400,7 @@ const AdminDashboard = () => {
 
         <div className="min-w-0 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-[1.5rem] p-6 shadow-sm">
           <h3 className="text-xl font-bold text-slate-800 dark:text-white mb-6">
-            Trạng thái hệ thống
+            {t("admin.systemStatus")}
           </h3>
           <div className="flex flex-col sm:flex-row items-center gap-6">
             <div className="w-full sm:w-52 h-[220px] min-w-0">
@@ -437,7 +441,7 @@ const AdminDashboard = () => {
               </div>
               <div className="pt-4 border-t border-slate-200 dark:border-slate-700 flex items-center gap-2 text-xs text-green-600 font-semibold">
                 <FaCheckCircle />
-                <span>Tất cả dịch vụ hoạt động tốt</span>
+                <span>{t("admin.allServicesOperational")}</span>
               </div>
             </div>
           </div>
@@ -448,9 +452,9 @@ const AdminDashboard = () => {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <div className="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-[1.5rem] p-6 shadow-sm">
           <div className="flex items-center justify-between mb-5">
-            <h3 className="text-xl font-bold text-slate-800 dark:text-white">Top Người dùng</h3>
+            <h3 className="text-xl font-bold text-slate-800 dark:text-white">{t("admin.topUsers")}</h3>
             <Link to="/admin/users" className="text-sky-600 hover:underline text-sm font-medium flex items-center gap-1">
-              Xem tất cả <FaEye size={12} />
+              {t("admin.viewAll")} <FaEye size={12} />
             </Link>
           </div>
           <div className="space-y-3">
@@ -487,9 +491,9 @@ const AdminDashboard = () => {
 
         <div className="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-[1.5rem] p-6 shadow-sm">
           <div className="flex items-center justify-between mb-5">
-            <h3 className="text-xl font-bold text-slate-800 dark:text-white">Giao dịch gần đây</h3>
+            <h3 className="text-xl font-bold text-slate-800 dark:text-white">{t("admin.recentTransactions")}</h3>
             <Link to="/admin/transactions" className="text-sky-600 hover:underline text-sm font-medium flex items-center gap-1">
-              Xem tất cả <FaEye size={12} />
+              {t("admin.viewAll")} <FaEye size={12} />
             </Link>
           </div>
           <div className="space-y-3">
@@ -512,7 +516,7 @@ const AdminDashboard = () => {
                     </div>
                     <div>
                       <p className="font-semibold text-slate-800 dark:text-white text-sm">
-                        {transaction.category?.name || "Không có danh mục"}
+                        {transaction.category?.name || t("admin.noCategory")}
                       </p>
                       <p className="text-xs text-slate-500">
                         {transaction.userFullName || `User #${transaction.userId || "-"}`} •{" "}

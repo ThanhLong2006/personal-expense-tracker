@@ -1,4 +1,5 @@
 import { useSearchParams } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import {
   FaCodeBranch,
   FaGlobe,
@@ -28,63 +29,64 @@ export type SystemInfoTabKey =
 
 export const SYSTEM_INFO_TABS: Array<{
   key: SystemInfoTabKey;
-  label: string;
-  shortLabel: string;
-  description: string;
+  labelKey: string;
+  shortLabelKey: string;
+  descriptionKey: string;
   icon: JSX.Element;
 }> = [
   {
     key: "version",
-    label: "Thông tin phiên bản phần mềm",
-    shortLabel: "Phiên bản",
-    description: "Xem chi tiết phiên bản phần mềm, môi trường và cập nhật changelog",
+    labelKey: "admin.versionTab",
+    shortLabelKey: "admin.versionShort",
+    descriptionKey: "admin.versionDescription",
     icon: <FaCodeBranch />,
   },
   {
     key: "website",
-    label: "Quản lý thông tin website",
-    shortLabel: "Thông tin web",
-    description: "Cập nhật tiêu đề, khẩu hiệu, mô tả, thông tin liên hệ và SEO",
+    labelKey: "admin.websiteTab",
+    shortLabelKey: "admin.websiteShort",
+    descriptionKey: "admin.websiteDescription",
     icon: <FaGlobe />,
   },
   {
     key: "branding",
-    label: "Cập nhật tên và logo hệ thống",
-    shortLabel: "Tên & Logo",
-    description: "Thay đổi tên hiển thị và tải lên logo nhận diện toàn hệ thống",
+    labelKey: "admin.brandingTab",
+    shortLabelKey: "admin.brandingShort",
+    descriptionKey: "admin.brandingDescription",
     icon: <FaTag />,
   },
   {
     key: "config",
-    label: "Quản lý cấu hình hệ thống",
-    shortLabel: "Cấu hình",
-    description: "Chế độ bảo trì, chính sách đăng ký, khóa đăng nhập và sao lưu",
+    labelKey: "admin.configTab",
+    shortLabelKey: "admin.configShort",
+    descriptionKey: "admin.configTabDescription",
     icon: <FaSlidersH />,
   },
   {
     key: "status",
-    label: "Trạng thái hoạt động hệ thống",
-    shortLabel: "Trạng thái",
-    description: "Giám sát Database, Redis, JVM Memory, CPU, ổ đĩa và lưu lượng",
+    labelKey: "admin.statusTab",
+    shortLabelKey: "admin.statusShort",
+    descriptionKey: "admin.statusDescription",
     icon: <FaHeartbeat />,
   },
   {
     key: "news",
-    label: "Đăng bài tin tức hệ thống",
-    shortLabel: "Tin tức",
-    description: "Soạn thảo, xuất bản bài viết tin tức đồng bộ ngay lên website",
+    labelKey: "admin.newsTab",
+    shortLabelKey: "admin.newsShort",
+    descriptionKey: "admin.newsDescription",
     icon: <FaNewspaper />,
   },
   {
     key: "login-history",
-    label: "Theo dõi lịch sử đăng nhập",
-    shortLabel: "Lịch sử đăng nhập",
-    description: "Tra cứu lịch sử đăng nhập thành công, thất bại, IP và thiết bị",
+    labelKey: "admin.loginHistoryTab",
+    shortLabelKey: "admin.loginHistoryShort",
+    descriptionKey: "admin.loginHistoryDescription",
     icon: <FaHistory />,
   },
 ];
 
 const AdminSystemInfoPage = () => {
+  const { t } = useTranslation();
   const [searchParams, setSearchParams] = useSearchParams();
   const rawTab = searchParams.get("tab") as SystemInfoTabKey | null;
   const activeTab: SystemInfoTabKey = SYSTEM_INFO_TABS.some((t) => t.key === rawTab)
@@ -107,10 +109,10 @@ const AdminSystemInfoPage = () => {
           </div>
           <div>
             <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-800 dark:text-white tracking-tight">
-              Quản lý thông tin
+              {t("admin.systemInfoTitle")}
             </h1>
             <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
-              {activeMeta.description}
+              {t(activeMeta.descriptionKey)}
             </p>
           </div>
         </div>
@@ -131,11 +133,11 @@ const AdminSystemInfoPage = () => {
                     ? "bg-[#0EA5E9] text-white shadow-md"
                     : "text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700/60"
                 }`}
-                title={tab.label}
+                title={t(tab.labelKey)}
               >
                 <span className="shrink-0 text-sm">{tab.icon}</span>
                 <span className="truncate">
-                  {idx + 1}. {tab.shortLabel}
+                  {idx + 1}. {t(tab.shortLabelKey)}
                 </span>
               </button>
             );

@@ -1,7 +1,8 @@
 import { useState, useMemo } from "react";
+import { useTranslation } from "react-i18next";
 import { useQuery } from "@tanstack/react-query";
 import { format } from "date-fns";
-import { vi } from "date-fns/locale";
+import { enUS, vi } from "date-fns/locale";
 import { Link } from "react-router-dom";
 import {
   FaSearch,
@@ -22,6 +23,8 @@ import {
 import CategoryIcon from "../../components/categories/CategoryIcon";
 
 const AdminTransactionsPage = () => {
+  const { t, i18n } = useTranslation();
+  const numberLocale = i18n.language.startsWith("en") ? "en-US" : "vi-VN";
   const [page, setPage] = useState(0);
   const [size, setSize] = useState(20);
   const [search, setSearch] = useState("");
@@ -87,14 +90,14 @@ const AdminTransactionsPage = () => {
   }, [filteredTransactions, transactionsData]);
 
   const formatCurrency = (value: number) =>
-    new Intl.NumberFormat("vi-VN", {
+    new Intl.NumberFormat(numberLocale, {
       style: "currency",
       currency: "VND",
       maximumFractionDigits: 0,
     }).format(value);
 
   const formatDate = (dateString: string) =>
-    format(new Date(dateString), "dd/MM/yyyy", { locale: vi });
+    format(new Date(dateString), "dd/MM/yyyy", { locale: i18n.language.startsWith("en") ? enUS : vi });
 
   const resetFilters = () => {
     setSearch("");
@@ -109,7 +112,7 @@ const AdminTransactionsPage = () => {
     return (
       <div className="flex items-center justify-center h-96">
         <div className="text-center">
-          <h2 className="text-2xl font-bold mb-2 text-slate-800 dark:text-white">Lỗi tải dữ liệu</h2>
+          <h2 className="text-2xl font-bold mb-2 text-slate-800 dark:text-white">{t("admin.loadDataFailed")}</h2>
           <p className="text-slate-500">{(error as Error).message}</p>
         </div>
       </div>
@@ -122,7 +125,7 @@ const AdminTransactionsPage = () => {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-800 dark:text-white tracking-tight">
-            Quản lý Giao dịch
+            {t("admin.transactions")}
           </h1>
           <div className="flex items-center gap-2 mt-1">
             <span className="relative flex h-2 w-2">
@@ -130,7 +133,7 @@ const AdminTransactionsPage = () => {
               <span className="relative inline-flex rounded-full h-2 w-2 bg-teal-500"></span>
             </span>
             <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
-              Giám sát toàn bộ dòng tiền thu nhập và chi tiêu của người dùng trên hệ thống
+              {t("admin.transactionsManagementDescription")}
             </p>
           </div>
         </div>
@@ -141,7 +144,7 @@ const AdminTransactionsPage = () => {
             onClick={resetFilters}
             className="btn btn-sm btn-outline border-[#0EA5E9] text-[#0EA5E9] hover:bg-[#0EA5E9] hover:text-white hover:border-[#0EA5E9] self-start sm:self-center"
           >
-            Đặt lại bộ lọc
+            {t("admin.resetFilters")}
           </button>
         )}
       </div>
@@ -151,7 +154,7 @@ const AdminTransactionsPage = () => {
         <div className="bg-white dark:bg-slate-800 rounded-2xl p-4 sm:p-5 border border-slate-200/70 dark:border-slate-700 shadow-sm">
           <div className="flex items-center justify-between">
             <span className="text-xs font-bold uppercase tracking-wider text-slate-400">
-              Tổng giao dịch
+              {t("admin.totalTransactions")}
             </span>
             <div className="w-9 h-9 rounded-xl bg-sky-50 dark:bg-sky-900/40 text-sky-500 flex items-center justify-center">
               <FaFileInvoice />
@@ -160,13 +163,13 @@ const AdminTransactionsPage = () => {
           <p className="text-2xl sm:text-3xl font-black text-slate-800 dark:text-white mt-2">
             {statistics.totalElements.toLocaleString("vi-VN")}
           </p>
-          <p className="text-[11px] text-slate-400 mt-0.5">Theo bộ lọc hiện tại</p>
+          <p className="text-[11px] text-slate-400 mt-0.5">{t("admin.currentFilters")}</p>
         </div>
 
         <div className="bg-white dark:bg-slate-800 rounded-2xl p-4 sm:p-5 border border-slate-200/70 dark:border-slate-700 shadow-sm">
           <div className="flex items-center justify-between">
             <span className="text-xs font-bold uppercase tracking-wider text-slate-400">
-              Thu nhập (trang)
+              {t("admin.incomePage")}
             </span>
             <div className="w-9 h-9 rounded-xl bg-emerald-50 dark:bg-emerald-900/40 text-emerald-500 flex items-center justify-center">
               <FaArrowDown />
@@ -175,13 +178,13 @@ const AdminTransactionsPage = () => {
           <p className="text-lg sm:text-2xl font-black text-emerald-600 dark:text-emerald-400 mt-2 truncate">
             +{formatCurrency(statistics.incomeTotal)}
           </p>
-          <p className="text-[11px] text-slate-400 mt-0.5">Tổng tiền thu vào</p>
+          <p className="text-[11px] text-slate-400 mt-0.5">{t("admin.totalIncome")}</p>
         </div>
 
         <div className="bg-white dark:bg-slate-800 rounded-2xl p-4 sm:p-5 border border-slate-200/70 dark:border-slate-700 shadow-sm">
           <div className="flex items-center justify-between">
             <span className="text-xs font-bold uppercase tracking-wider text-slate-400">
-              Chi tiêu (trang)
+              {t("admin.expensePage")}
             </span>
             <div className="w-9 h-9 rounded-xl bg-rose-50 dark:bg-rose-900/40 text-rose-500 flex items-center justify-center">
               <FaArrowUp />
@@ -190,13 +193,13 @@ const AdminTransactionsPage = () => {
           <p className="text-lg sm:text-2xl font-black text-rose-600 dark:text-rose-400 mt-2 truncate">
             -{formatCurrency(statistics.expenseTotal)}
           </p>
-          <p className="text-[11px] text-slate-400 mt-0.5">Tổng tiền chi ra</p>
+          <p className="text-[11px] text-slate-400 mt-0.5">{t("admin.totalExpenses")}</p>
         </div>
 
         <div className="bg-white dark:bg-slate-800 rounded-2xl p-4 sm:p-5 border border-slate-200/70 dark:border-slate-700 shadow-sm">
           <div className="flex items-center justify-between">
             <span className="text-xs font-bold uppercase tracking-wider text-slate-400">
-              Trung bình / GD
+              {t("admin.averagePerTransaction")}
             </span>
             <div className="w-9 h-9 rounded-xl bg-indigo-50 dark:bg-indigo-900/40 text-indigo-500 flex items-center justify-center">
               <FaCalculator />
@@ -205,7 +208,7 @@ const AdminTransactionsPage = () => {
           <p className="text-lg sm:text-2xl font-black text-slate-800 dark:text-white mt-2 truncate">
             {formatCurrency(statistics.average)}
           </p>
-          <p className="text-[11px] text-slate-400 mt-0.5">Giá trị trung bình</p>
+          <p className="text-[11px] text-slate-400 mt-0.5">{t("admin.averageValue")}</p>
         </div>
       </div>
 
@@ -214,14 +217,14 @@ const AdminTransactionsPage = () => {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-4">
           <div className="lg:col-span-2">
             <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">
-              Tìm kiếm
+              {t("common.search")}
             </label>
             <div className="relative">
               <FaSearch className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
               <input
                 type="text"
                 className="w-full pl-10 pr-4 py-2.5 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500 bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-100 text-sm"
-                placeholder="Ghi chú, danh mục, địa điểm..."
+                placeholder={t("admin.transactionSearchPlaceholder")}
                 value={search}
                 onChange={(e) => {
                   setSearch(e.target.value);
@@ -233,7 +236,7 @@ const AdminTransactionsPage = () => {
 
           <div>
             <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">
-              <FaUser className="inline mr-1" /> Người dùng
+              <FaUser className="inline mr-1" /> {t("admin.users")}
             </label>
             <select
               className="w-full px-3.5 py-2.5 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500 bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-100 text-sm"
@@ -243,7 +246,7 @@ const AdminTransactionsPage = () => {
                 setPage(0);
               }}
             >
-              <option value="">Tất cả người dùng</option>
+              <option value="">{t("admin.allUsers")}</option>
               {usersData?.map((user: User) => (
                 <option key={user.id} value={user.id}>
                   {user.fullName} ({user.email})
@@ -254,22 +257,22 @@ const AdminTransactionsPage = () => {
 
           <div>
             <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">
-              Loại giao dịch
+              {t("admin.transactionType")}
             </label>
             <select
               className="w-full px-3.5 py-2.5 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500 bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-100 text-sm"
               value={typeFilter}
               onChange={(e) => setTypeFilter(e.target.value as "ALL" | "income" | "expense")}
             >
-              <option value="ALL">Tất cả loại</option>
-              <option value="income">Thu nhập</option>
-              <option value="expense">Chi tiêu</option>
+              <option value="ALL">{t("admin.allTypes")}</option>
+              <option value="income">{t("admin.income")}</option>
+              <option value="expense">{t("admin.expense")}</option>
             </select>
           </div>
 
           <div>
             <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">
-              <FaCalendarAlt className="inline mr-1" /> Từ ngày
+              <FaCalendarAlt className="inline mr-1" /> {t("admin.fromDate")}
             </label>
             <input
               type="date"
@@ -284,7 +287,7 @@ const AdminTransactionsPage = () => {
 
           <div>
             <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">
-              <FaCalendarAlt className="inline mr-1" /> Đến ngày
+              <FaCalendarAlt className="inline mr-1" /> {t("admin.toDate")}
             </label>
             <input
               type="date"
@@ -304,7 +307,7 @@ const AdminTransactionsPage = () => {
         {isLoading ? (
           <div className="flex flex-col items-center justify-center h-64 gap-3">
             <span className="loading loading-spinner loading-lg text-teal-500"></span>
-            <p className="text-sm text-slate-500">Đang tải dữ liệu giao dịch...</p>
+            <p className="text-sm text-slate-500">{t("admin.loadingTransactions")}</p>
           </div>
         ) : filteredTransactions.length === 0 ? (
           <div className="flex flex-col items-center justify-center h-64 p-6 text-center">
@@ -312,10 +315,10 @@ const AdminTransactionsPage = () => {
               <FaFileInvoice size={28} />
             </div>
             <h3 className="text-lg font-bold text-slate-800 dark:text-white mb-1">
-              Không có giao dịch
+              {t("admin.noTransactions")}
             </h3>
             <p className="text-sm text-slate-500 dark:text-slate-400">
-              Không tìm thấy giao dịch nào phù hợp với điều kiện lọc hiện tại.
+              {t("admin.noTransactionsMatch")}
             </p>
           </div>
         ) : (
@@ -326,25 +329,25 @@ const AdminTransactionsPage = () => {
                 <thead>
                   <tr className="bg-slate-50 dark:bg-slate-900/70 border-b border-slate-200 dark:border-slate-700">
                     <th className="px-5 py-3.5 text-left text-[11px] font-bold text-slate-500 uppercase tracking-wider">
-                      ID / Ngày
+                      ID / {t("admin.date")}
                     </th>
                     <th className="px-5 py-3.5 text-left text-[11px] font-bold text-slate-500 uppercase tracking-wider">
-                      Người dùng
+                      {t("admin.users")}
                     </th>
                     <th className="px-5 py-3.5 text-left text-[11px] font-bold text-slate-500 uppercase tracking-wider">
-                      Danh mục
+                      {t("admin.category")}
                     </th>
                     <th className="px-5 py-3.5 text-left text-[11px] font-bold text-slate-500 uppercase tracking-wider">
-                      Số tiền
+                      {t("admin.amount")}
                     </th>
                     <th className="px-5 py-3.5 text-left text-[11px] font-bold text-slate-500 uppercase tracking-wider">
-                      Ghi chú &amp; Địa điểm
+                      {t("admin.note")} &amp; {t("admin.location")}
                     </th>
                     <th className="px-5 py-3.5 text-left text-[11px] font-bold text-slate-500 uppercase tracking-wider">
-                      Nguồn tạo
+                      {t("admin.createdBy")}
                     </th>
                     <th className="px-5 py-3.5 text-right text-[11px] font-bold text-slate-500 uppercase tracking-wider">
-                      Thao tác
+                      {t("admin.actions")}
                     </th>
                   </tr>
                 </thead>
@@ -396,10 +399,10 @@ const AdminTransactionsPage = () => {
                             </div>
                             <div>
                               <p className="font-semibold text-sm text-slate-800 dark:text-white">
-                                {transaction.category?.name || "Không có danh mục"}
+                                {transaction.category?.name || t("admin.noCategory")}
                               </p>
                               <span className="text-[10px] font-bold uppercase text-slate-400">
-                                {isIncome ? "Thu nhập" : "Chi tiêu"}
+                                {isIncome ? t("admin.income") : t("admin.expense")}
                               </span>
                             </div>
                           </div>
@@ -448,7 +451,7 @@ const AdminTransactionsPage = () => {
                             <Link
                               to={`/admin/users/${transaction.userId}`}
                               className="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-sky-50 dark:bg-sky-950/50 hover:bg-sky-100 text-sky-600 dark:text-sky-400 transition-colors"
-                              title="Xem chi tiết người dùng"
+                              title={t("admin.viewUserDetails")}
                             >
                               <FaEye size={13} />
                             </Link>
@@ -482,7 +485,7 @@ const AdminTransactionsPage = () => {
                         </div>
                         <div className="min-w-0">
                           <p className="font-bold text-sm text-slate-800 dark:text-white truncate">
-                            {t.category?.name || "Không có danh mục"}
+                            {t.category?.name || i18n.t("admin.noCategory")}
                           </p>
                           <p className="text-xs text-slate-500 truncate">
                             {t.userFullName || `User #${t.userId}`} • {formatDate(t.transactionDate)}
@@ -510,7 +513,7 @@ const AdminTransactionsPage = () => {
                           to={`/admin/users/${t.userId}`}
                           className="text-xs font-bold text-sky-600 hover:underline flex items-center gap-1"
                         >
-                          <FaEye size={11} /> Xem user
+                          <FaEye size={11} /> {i18n.t("admin.viewUser")}
                         </Link>
                       )}
                     </div>
@@ -526,8 +529,8 @@ const AdminTransactionsPage = () => {
           <div className="flex flex-col sm:flex-row items-center justify-between gap-3 p-4 sm:p-5 border-t border-slate-100 dark:border-slate-700">
             <div className="flex items-center gap-3">
               <span className="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
-                Trang <strong>{page + 1}</strong> / {transactionsData.totalPages} (
-                {transactionsData.totalElements} giao dịch)
+                {t("admin.page")} <strong>{page + 1}</strong> / {transactionsData.totalPages} (
+                {transactionsData.totalElements} {t("admin.transactions").toLowerCase()})
               </span>
               <select
                 className="select select-xs select-bordered bg-white dark:bg-slate-900"
@@ -537,9 +540,9 @@ const AdminTransactionsPage = () => {
                   setPage(0);
                 }}
               >
-                <option value="20">20 / trang</option>
-                <option value="50">50 / trang</option>
-                <option value="100">100 / trang</option>
+                <option value="20">20 / {t("admin.page").toLowerCase()}</option>
+                <option value="50">50 / {t("admin.page").toLowerCase()}</option>
+                <option value="100">100 / {t("admin.page").toLowerCase()}</option>
               </select>
             </div>
             <div className="flex items-center gap-1.5">
@@ -549,7 +552,7 @@ const AdminTransactionsPage = () => {
                 onClick={() => setPage((p) => Math.max(0, p - 1))}
                 disabled={page === 0}
               >
-                Trước
+                {t("admin.previous")}
               </button>
               <button
                 type="button"
@@ -557,7 +560,7 @@ const AdminTransactionsPage = () => {
                 onClick={() => setPage((p) => Math.min(transactionsData.totalPages - 1, p + 1))}
                 disabled={page >= transactionsData.totalPages - 1}
               >
-                Sau
+                {t("admin.next")}
               </button>
             </div>
           </div>

@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import toast from "react-hot-toast";
 import { format } from "date-fns";
-import { vi } from "date-fns/locale";
+import { enUS, vi } from "date-fns/locale";
 import {
   FaCodeBranch,
   FaJava,
@@ -19,6 +20,7 @@ import {
 } from "../../../api/systemInfo";
 
 const VersionTab = () => {
+  const { t, i18n } = useTranslation();
   const queryClient = useQueryClient();
   const [form, setForm] = useState({
     appVersion: "",
@@ -44,11 +46,11 @@ const VersionTab = () => {
   const updateMutation = useMutation({
     mutationFn: updateAdminVersionInfo,
     onSuccess: (res) => {
-      toast.success(res?.message || "Cập nhật thông tin phiên bản thành công");
+      toast.success(res?.message || t("admin.versionSaved"));
       queryClient.invalidateQueries({ queryKey: ["admin", "system-info", "version"] });
       queryClient.invalidateQueries({ queryKey: ["public", "system-info"] });
     },
-    onError: () => toast.error("Không thể cập nhật thông tin phiên bản"),
+    onError: () => toast.error(t("admin.versionSaveFailed")),
   });
 
   if (isLoading) {
@@ -66,7 +68,7 @@ const VersionTab = () => {
         <div className="bg-white dark:bg-slate-800 rounded-2xl p-5 border border-slate-200/70 dark:border-slate-700 shadow-sm">
           <div className="flex items-center justify-between">
             <span className="text-xs font-bold uppercase tracking-wider text-slate-400">
-              Phiên bản phần mềm
+              {t("admin.softwareVersion")}
             </span>
             <div className="w-9 h-9 rounded-xl bg-sky-50 dark:bg-sky-900/40 text-sky-500 flex items-center justify-center">
               <FaCodeBranch />
@@ -76,14 +78,14 @@ const VersionTab = () => {
             v{version?.appVersion || "1.0.0"}
           </p>
           <p className="text-xs text-slate-500 mt-1">
-            Build artifact: {version?.buildVersion || "1.0.0"}
+            {t("admin.buildArtifact")}: {version?.buildVersion || "1.0.0"}
           </p>
         </div>
 
         <div className="bg-white dark:bg-slate-800 rounded-2xl p-5 border border-slate-200/70 dark:border-slate-700 shadow-sm">
           <div className="flex items-center justify-between">
             <span className="text-xs font-bold uppercase tracking-wider text-slate-400">
-              Nền tảng Backend
+              {t("admin.backendPlatform")}
             </span>
             <div className="w-9 h-9 rounded-xl bg-emerald-50 dark:bg-emerald-900/40 text-emerald-500 flex items-center justify-center">
               <FaJava />
@@ -100,7 +102,7 @@ const VersionTab = () => {
         <div className="bg-white dark:bg-slate-800 rounded-2xl p-5 border border-slate-200/70 dark:border-slate-700 shadow-sm">
           <div className="flex items-center justify-between">
             <span className="text-xs font-bold uppercase tracking-wider text-slate-400">
-              Cơ sở dữ liệu
+              {t("admin.database")}
             </span>
             <div className="w-9 h-9 rounded-xl bg-indigo-50 dark:bg-indigo-900/40 text-indigo-500 flex items-center justify-center">
               <FaDatabase />
@@ -117,7 +119,7 @@ const VersionTab = () => {
         <div className="bg-white dark:bg-slate-800 rounded-2xl p-5 border border-slate-200/70 dark:border-slate-700 shadow-sm">
           <div className="flex items-center justify-between">
             <span className="text-xs font-bold uppercase tracking-wider text-slate-400">
-              Thời gian hoạt động
+              {t("admin.uptime")}
             </span>
             <div className="w-9 h-9 rounded-xl bg-amber-50 dark:bg-amber-900/40 text-amber-500 flex items-center justify-center">
               <FaClock />
@@ -127,7 +129,7 @@ const VersionTab = () => {
             {version?.uptimeFormatted || "00:00:00"}
           </p>
           <p className="text-xs text-slate-500 mt-1">
-            Môi trường: {version?.environment || "default"}
+            {t("admin.environment")}: {version?.environment || "default"}
           </p>
         </div>
       </div>
@@ -141,29 +143,29 @@ const VersionTab = () => {
             </div>
             <div>
               <h3 className="text-lg font-bold text-slate-800 dark:text-white">
-                Chi tiết môi trường phần mềm
+                {t("admin.environmentDetails")}
               </h3>
-              <p className="text-xs text-slate-500">Thông số kỹ thuật thu thập trực tiếp từ máy chủ</p>
+              <p className="text-xs text-slate-500">{t("admin.serverRuntimeDetails")}</p>
             </div>
           </div>
 
           <div className="divide-y divide-slate-100 dark:divide-slate-700 text-sm">
             <div className="py-2.5 flex justify-between gap-4">
-              <span className="text-slate-500">Tên ứng dụng</span>
+              <span className="text-slate-500">{t("admin.applicationName")}</span>
               <span className="font-semibold text-slate-800 dark:text-white">{version?.appName}</span>
             </div>
             <div className="py-2.5 flex justify-between gap-4">
-              <span className="text-slate-500">Phiên bản phát hành</span>
+              <span className="text-slate-500">{t("admin.releaseVersion")}</span>
               <span className="inline-flex items-center gap-1.5 font-semibold text-emerald-600">
                 <FaCheckCircle size={12} /> v{version?.appVersion}
               </span>
             </div>
             <div className="py-2.5 flex justify-between gap-4">
-              <span className="text-slate-500">Ngày phát hành</span>
+              <span className="text-slate-500">{t("admin.releaseDate")}</span>
               <span className="font-semibold text-slate-800 dark:text-white">{version?.releaseDate}</span>
             </div>
             <div className="py-2.5 flex justify-between gap-4">
-              <span className="text-slate-500">Hệ điều hành</span>
+              <span className="text-slate-500">{t("admin.operatingSystem")}</span>
               <span className="font-semibold text-slate-800 dark:text-white inline-flex items-center gap-1.5">
                 <FaDesktop className="text-slate-400" />
                 {version?.osName} ({version?.osArch})
@@ -176,10 +178,10 @@ const VersionTab = () => {
               </span>
             </div>
             <div className="py-2.5 flex justify-between gap-4">
-              <span className="text-slate-500">Khởi động máy chủ lúc</span>
+              <span className="text-slate-500">{t("admin.serverStartedAt")}</span>
               <span className="font-semibold text-slate-800 dark:text-white">
                 {version?.serverStartedAt
-                  ? format(new Date(version.serverStartedAt), "dd/MM/yyyy HH:mm:ss", { locale: vi })
+                  ? format(new Date(version.serverStartedAt), "dd/MM/yyyy HH:mm:ss", { locale: i18n.language.startsWith("en") ? enUS : vi })
                   : "-"}
               </span>
             </div>
@@ -195,17 +197,17 @@ const VersionTab = () => {
         >
           <div>
             <h3 className="text-lg font-bold text-slate-800 dark:text-white">
-              Cập nhật thông tin phát hành
+              {t("admin.updateReleaseInfo")}
             </h3>
             <p className="text-xs text-slate-500">
-              Cập nhật số phiên bản hiển thị và ghi chú phát hành phần mềm
+              {t("admin.updateReleaseDescription")}
             </p>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">
-                Số phiên bản *
+                {t("admin.versionNumber")} *
               </label>
               <input
                 type="text"
@@ -218,7 +220,7 @@ const VersionTab = () => {
             </div>
             <div>
               <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">
-                Ngày phát hành
+                {t("admin.releaseDate")}
               </label>
               <input
                 type="date"
@@ -231,13 +233,13 @@ const VersionTab = () => {
 
           <div>
             <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">
-              Ghi chú phát hành (Changelog)
+              {t("admin.releaseNotes")}
             </label>
             <textarea
               rows={5}
               value={form.releaseNotes}
               onChange={(e) => setForm({ ...form, releaseNotes: e.target.value })}
-              placeholder="Mô tả các tính năng mới, cải tiến trong phiên bản..."
+              placeholder={t("admin.releaseNotesPlaceholder")}
               className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-sm"
             />
           </div>
@@ -249,7 +251,7 @@ const VersionTab = () => {
               className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-sky-500 hover:bg-sky-600 text-white font-bold text-sm shadow-md transition-all disabled:opacity-50"
             >
               <FaSave />
-              {updateMutation.isPending ? "Đang lưu..." : "Lưu thông tin phiên bản"}
+              {updateMutation.isPending ? t("admin.saving") : t("admin.saveVersionInfo")}
             </button>
           </div>
         </form>

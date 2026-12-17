@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import toast from "react-hot-toast";
 import { FaSlidersH, FaSave, FaShieldAlt, FaTools } from "react-icons/fa";
@@ -25,6 +26,7 @@ const DEFAULT_CONFIG: SystemConfig = {
 };
 
 const ConfigTab = () => {
+  const { t, i18n } = useTranslation();
   const queryClient = useQueryClient();
   const [form, setForm] = useState<SystemConfig>(DEFAULT_CONFIG);
 
@@ -40,12 +42,12 @@ const ConfigTab = () => {
   const saveMutation = useMutation({
     mutationFn: updateAdminSystemConfig,
     onSuccess: (res) => {
-      toast.success(res?.message || "Đã lưu cấu hình hệ thống");
+      toast.success(res?.message || t("admin.savedConfig"));
       queryClient.invalidateQueries({ queryKey: ["admin", "system-info", "config"] });
       queryClient.invalidateQueries({ queryKey: ["admin", "system-info", "status"] });
       queryClient.invalidateQueries({ queryKey: ["public", "system-info"] });
     },
-    onError: () => toast.error("Không thể cập nhật cấu hình hệ thống"),
+    onError: () => toast.error(t("admin.saveConfigFailed")),
   });
 
   if (isLoading) {
@@ -72,10 +74,10 @@ const ConfigTab = () => {
             </div>
             <div>
               <h3 className="text-lg font-bold text-slate-800 dark:text-white">
-                Quản lý cấu hình hệ thống
+                {t("admin.configTitle")}
               </h3>
               <p className="text-xs text-slate-500">
-                Thiết lập bảo mật đăng nhập, chế độ bảo trì, đăng ký tài khoản và sao lưu
+                {t("admin.configDescription")}
               </p>
             </div>
           </div>
@@ -86,7 +88,7 @@ const ConfigTab = () => {
             className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-sky-500 hover:bg-sky-600 text-white font-bold text-sm shadow-md transition-all disabled:opacity-50"
           >
             <FaSave />
-            {saveMutation.isPending ? "Đang lưu..." : "Lưu cấu hình"}
+            {saveMutation.isPending ? t("admin.saving") : t("admin.saveConfig")}
           </button>
         </div>
 
@@ -96,7 +98,7 @@ const ConfigTab = () => {
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2 font-bold text-slate-800 dark:text-white text-sm">
                 <FaTools className="text-amber-500" />
-                Chế độ bảo trì hệ thống
+                {t("admin.maintenanceMode")}
               </div>
               <input
                 type="checkbox"
@@ -106,14 +108,14 @@ const ConfigTab = () => {
               />
             </div>
             <p className="text-xs text-slate-600 dark:text-slate-400">
-              Khi bật, website hiển thị thông báo bảo trì tới người dùng (Admin vẫn truy cập bình thường).
+              {t("admin.maintenanceDescription")}
             </p>
             <textarea
               rows={2}
               value={form.maintenanceMessage}
               onChange={(e) => setForm({ ...form, maintenanceMessage: e.target.value })}
               className="w-full px-3 py-2 rounded-xl border border-amber-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs"
-              placeholder="Nội dung thông báo bảo trì..."
+              placeholder={t("admin.maintenancePlaceholder")}
             />
           </div>
 
@@ -121,9 +123,9 @@ const ConfigTab = () => {
             <div className="flex items-center justify-between">
               <div>
                 <p className="font-bold text-sm text-slate-800 dark:text-white">
-                  Cho phép đăng ký tài khoản mới
+                  {t("admin.allowRegistration")}
                 </p>
-                <p className="text-xs text-slate-500">Bật/tắt form đăng ký ở trang công khai</p>
+                <p className="text-xs text-slate-500">{t("admin.registrationDescription")}</p>
               </div>
               <input
                 type="checkbox"
@@ -136,9 +138,9 @@ const ConfigTab = () => {
             <div className="flex items-center justify-between">
               <div>
                 <p className="font-bold text-sm text-slate-800 dark:text-white">
-                  Yêu cầu xác thực OTP email
+                  {t("admin.requireOtp")}
                 </p>
-                <p className="text-xs text-slate-500">Xác minh tài khoản mới qua mã OTP</p>
+                <p className="text-xs text-slate-500">{t("admin.requireOtpDescription")}</p>
               </div>
               <input
                 type="checkbox"
@@ -151,9 +153,9 @@ const ConfigTab = () => {
             <div className="flex items-center justify-between">
               <div>
                 <p className="font-bold text-sm text-slate-800 dark:text-white">
-                  Gửi thông báo qua Email
+                  {t("admin.emailNotifications")}
                 </p>
-                <p className="text-xs text-slate-500">Cho phép gửi email cảnh báo và phản hồi</p>
+                <p className="text-xs text-slate-500">{t("admin.emailNotificationsDescription")}</p>
               </div>
               <input
                 type="checkbox"
@@ -169,13 +171,13 @@ const ConfigTab = () => {
         <div className="pt-2">
           <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-3 flex items-center gap-2">
             <FaShieldAlt className="text-sky-500" />
-            Tham số bảo mật &amp; vận hành
+            {t("admin.securityOperations")}
           </h4>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             <div>
               <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">
-                Số lần đăng nhập sai tối đa
+                {t("admin.maxFailedLogins")}
               </label>
               <input
                 type="number"
@@ -189,7 +191,7 @@ const ConfigTab = () => {
 
             <div>
               <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">
-                Thời gian khóa cơ bản (phút)
+                {t("admin.baseLockout")}
               </label>
               <input
                 type="number"
@@ -205,7 +207,7 @@ const ConfigTab = () => {
 
             <div>
               <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">
-                Thời hạn phiên đăng nhập (phút)
+                {t("admin.sessionDuration")}
               </label>
               <input
                 type="number"
@@ -221,7 +223,7 @@ const ConfigTab = () => {
 
             <div>
               <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">
-                Dung lượng ảnh upload tối đa (MB)
+                {t("admin.maxUpload")}
               </label>
               <input
                 type="number"
@@ -235,35 +237,40 @@ const ConfigTab = () => {
 
             <div>
               <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">
-                Ngôn ngữ mặc định
+                {t("admin.defaultLanguage")}
               </label>
               <select
                 value={form.defaultLanguage}
-                onChange={(e) => setForm({ ...form, defaultLanguage: e.target.value })}
+                onChange={(e) => {
+                  const language = e.target.value;
+                  setForm({ ...form, defaultLanguage: language });
+                  localStorage.setItem("admin-language", language);
+                  void i18n.changeLanguage(language);
+                }}
                 className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-sm"
               >
-                <option value="vi">Tiếng Việt (vi)</option>
-                <option value="en">English (en)</option>
+                <option value="vi">{t("admin.vietnamese")} (vi)</option>
+                <option value="en">{t("admin.english")} (en)</option>
               </select>
             </div>
 
             <div>
               <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">
-                Giao diện mặc định
+                {t("admin.defaultTheme")}
               </label>
               <select
                 value={form.defaultTheme}
                 onChange={(e) => setForm({ ...form, defaultTheme: e.target.value })}
                 className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-sm"
               >
-                <option value="light">Sáng (Light)</option>
-                <option value="dark">Tối (Dark)</option>
+                <option value="light">{t("admin.light")} (Light)</option>
+                <option value="dark">{t("admin.dark")} (Dark)</option>
               </select>
             </div>
 
             <div>
               <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">
-                Lưu trữ bản sao lưu (ngày)
+                {t("admin.backupRetention")}
               </label>
               <input
                 type="number"
@@ -280,10 +287,10 @@ const ConfigTab = () => {
             <div className="flex items-center justify-between p-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 sm:col-span-2">
               <div>
                 <p className="font-bold text-sm text-slate-800 dark:text-white">
-                  Sao lưu dữ liệu tự động định kỳ (6 giờ/lần)
+                  {t("admin.automaticBackup")}
                 </p>
                 <p className="text-xs text-slate-500">
-                  Tự động tạo file JSON backup trên máy chủ theo lịch
+                  {t("admin.automaticBackupDescription")}
                 </p>
               </div>
               <input

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { useQuery } from "@tanstack/react-query";
 import { format } from "date-fns";
 import { vi } from "date-fns/locale";
@@ -21,6 +22,7 @@ import {
 } from "../../../api/systemInfo";
 
 const LoginHistoryTab = () => {
+  const { t } = useTranslation();
   const [keyword, setKeyword] = useState("");
   const [statusFilter, setStatusFilter] = useState<"ALL" | LoginStatus>("ALL");
   const [roleFilter, setRoleFilter] = useState<"ALL" | "USER" | "ADMIN">("ALL");
@@ -68,25 +70,25 @@ const LoginHistoryTab = () => {
       case "SUCCESS":
         return (
           <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-            <FaCheckCircle size={11} /> Thành công
+            <FaCheckCircle size={11} /> {t("admin.success")}
           </span>
         );
       case "FAILED":
         return (
           <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200">
-            <FaTimesCircle size={11} /> Thất bại
+            <FaTimesCircle size={11} /> {t("admin.failed")}
           </span>
         );
       case "LOCKED":
         return (
           <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-amber-50 text-amber-700 border border-amber-200">
-            <FaLock size={11} /> Bị khóa
+            <FaLock size={11} /> {t("admin.locked")}
           </span>
         );
       case "BLOCKED":
         return (
           <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-700 border border-slate-300">
-            <FaBan size={11} /> Bị chặn
+            <FaBan size={11} /> {t("admin.blocked")}
           </span>
         );
     }
@@ -98,44 +100,44 @@ const LoginHistoryTab = () => {
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="bg-white dark:bg-slate-800 rounded-2xl p-4 sm:p-5 border border-slate-200/70 dark:border-slate-700 shadow-sm">
           <p className="text-xs font-bold uppercase tracking-wider text-slate-400">
-            Tổng lượt đăng nhập
+            {t("admin.totalLogins")}
           </p>
           <p className="text-2xl font-black text-slate-800 dark:text-white mt-2">
             {summary?.total ?? 0}
           </p>
           <p className="text-[11px] text-slate-500 mt-0.5">
-            Hôm nay: {summary?.todayTotal ?? 0} lượt
+            {t("admin.today")}: {summary?.todayTotal ?? 0}
           </p>
         </div>
 
         <div className="bg-white dark:bg-slate-800 rounded-2xl p-4 sm:p-5 border border-slate-200/70 dark:border-slate-700 shadow-sm">
           <p className="text-xs font-bold uppercase tracking-wider text-slate-400">
-            Đăng nhập thành công
+            {t("admin.successfulLogins")}
           </p>
           <p className="text-2xl font-black text-emerald-600 mt-2">{summary?.success ?? 0}</p>
           <p className="text-[11px] text-slate-500 mt-0.5">
-            Hôm nay: {summary?.todaySuccess ?? 0} lượt
+            {t("admin.today")}: {summary?.todaySuccess ?? 0}
           </p>
         </div>
 
         <div className="bg-white dark:bg-slate-800 rounded-2xl p-4 sm:p-5 border border-slate-200/70 dark:border-slate-700 shadow-sm">
           <p className="text-xs font-bold uppercase tracking-wider text-slate-400">
-            Đăng nhập thất bại
+            {t("admin.failedLogins")}
           </p>
           <p className="text-2xl font-black text-rose-600 mt-2">{summary?.failed ?? 0}</p>
           <p className="text-[11px] text-slate-500 mt-0.5">
-            Hôm nay: {summary?.todayFailed ?? 0} lượt
+            {t("admin.today")}: {summary?.todayFailed ?? 0}
           </p>
         </div>
 
         <div className="bg-white dark:bg-slate-800 rounded-2xl p-4 sm:p-5 border border-slate-200/70 dark:border-slate-700 shadow-sm">
           <p className="text-xs font-bold uppercase tracking-wider text-slate-400">
-            Bị khóa / Bị chặn
+            {t("admin.lockedBlocked")}
           </p>
           <p className="text-2xl font-black text-amber-600 mt-2">
             {summary?.lockedOrBlocked ?? 0}
           </p>
-          <p className="text-[11px] text-slate-500 mt-0.5">Cảnh báo bảo mật</p>
+          <p className="text-[11px] text-slate-500 mt-0.5">{t("admin.securityAlerts")}</p>
         </div>
       </div>
 
@@ -144,7 +146,7 @@ const LoginHistoryTab = () => {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 items-end">
           <div className="lg:col-span-2">
             <label className="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1.5">
-              Tìm kiếm
+              {t("common.search")}
             </label>
             <div className="relative">
               <FaSearch className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs" />
@@ -155,7 +157,7 @@ const LoginHistoryTab = () => {
                   setKeyword(e.target.value);
                   setPage(0);
                 }}
-                placeholder="Email, tên, IP, thiết bị..."
+                placeholder={t("admin.loginSearchPlaceholder")}
                 className="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-sm"
               />
             </div>
@@ -163,7 +165,7 @@ const LoginHistoryTab = () => {
 
           <div>
             <label className="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1.5">
-              Trạng thái
+              {t("admin.status")}
             </label>
             <select
               value={statusFilter}
@@ -173,17 +175,17 @@ const LoginHistoryTab = () => {
               }}
               className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-sm"
             >
-              <option value="ALL">Tất cả</option>
-              <option value="SUCCESS">Thành công</option>
-              <option value="FAILED">Thất bại</option>
-              <option value="LOCKED">Bị khóa</option>
-              <option value="BLOCKED">Bị chặn</option>
+              <option value="ALL">{t("admin.all")}</option>
+              <option value="SUCCESS">{t("admin.success")}</option>
+              <option value="FAILED">{t("admin.failed")}</option>
+              <option value="LOCKED">{t("admin.locked")}</option>
+              <option value="BLOCKED">{t("admin.blocked")}</option>
             </select>
           </div>
 
           <div>
             <label className="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1.5">
-              Vai trò
+              {t("admin.role")}
             </label>
             <select
               value={roleFilter}
@@ -193,7 +195,7 @@ const LoginHistoryTab = () => {
               }}
               className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-sm"
             >
-              <option value="ALL">Tất cả</option>
+              <option value="ALL">{t("admin.all")}</option>
               <option value="USER">USER</option>
               <option value="ADMIN">ADMIN</option>
             </select>
@@ -201,7 +203,7 @@ const LoginHistoryTab = () => {
 
           <div>
             <label className="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1.5">
-              Từ ngày
+              {t("admin.fromDate")}
             </label>
             <input
               type="date"
@@ -217,7 +219,7 @@ const LoginHistoryTab = () => {
           <div className="flex gap-2">
             <div className="flex-1">
               <label className="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1.5">
-                Đến ngày
+                {t("admin.toDate")}
               </label>
               <input
                 type="date"
@@ -232,7 +234,7 @@ const LoginHistoryTab = () => {
             <button
               type="button"
               onClick={() => refetch()}
-              title="Làm mới"
+              title={t("admin.refresh")}
               className="h-[38px] px-3 rounded-xl bg-sky-500 hover:bg-sky-600 text-white flex items-center justify-center shrink-0"
             >
               <FaSyncAlt className={isFetching ? "animate-spin" : ""} />
@@ -251,10 +253,10 @@ const LoginHistoryTab = () => {
           <div className="p-12 text-center text-slate-500">
             <FaHistory className="mx-auto text-4xl text-slate-300 mb-2" />
             <p className="font-semibold text-slate-700 dark:text-slate-300">
-              Chưa có dữ liệu lịch sử đăng nhập phù hợp
+              {t("admin.noLoginHistory")}
             </p>
             <p className="text-xs mt-1">
-              Mọi lượt đăng nhập (thành công hoặc thất bại) sẽ tự động được ghi nhận tại đây.
+              {t("admin.loginHistoryHint")}
             </p>
           </div>
         ) : (
@@ -264,19 +266,19 @@ const LoginHistoryTab = () => {
                 <thead>
                   <tr className="bg-slate-50 dark:bg-slate-900/70 border-b border-slate-200 dark:border-slate-700">
                     <th className="px-5 py-3.5 text-left text-[11px] font-bold text-slate-500 uppercase">
-                      Thời gian
+                      {t("admin.time")}
                     </th>
                     <th className="px-5 py-3.5 text-left text-[11px] font-bold text-slate-500 uppercase">
-                      Tài khoản
+                      {t("admin.account")}
                     </th>
                     <th className="px-5 py-3.5 text-left text-[11px] font-bold text-slate-500 uppercase">
-                      Trạng thái
+                      {t("admin.status")}
                     </th>
                     <th className="px-5 py-3.5 text-left text-[11px] font-bold text-slate-500 uppercase">
-                      IP / Thiết bị
+                      {t("admin.ipDevice")}
                     </th>
                     <th className="px-5 py-3.5 text-left text-[11px] font-bold text-slate-500 uppercase">
-                      Chi tiết / Lý do
+                      {t("admin.detailsReason")}
                     </th>
                   </tr>
                 </thead>
@@ -315,12 +317,12 @@ const LoginHistoryTab = () => {
                         </div>
                         <div className="flex items-center gap-1.5 text-[11px] text-slate-500 mt-0.5">
                           <FaLaptop className="text-slate-400" />
-                          {item.deviceInfo || "Không rõ"}
+                          {item.deviceInfo || t("admin.unknown")}
                         </div>
                       </td>
                       <td className="px-5 py-3.5 text-xs text-slate-600 dark:text-slate-300">
                         {item.failureReason || (
-                          <span className="text-emerald-600 font-medium">Đăng nhập hợp lệ</span>
+                          <span className="text-emerald-600 font-medium">{t("admin.validLogin")}</span>
                         )}
                       </td>
                     </tr>
@@ -343,11 +345,11 @@ const LoginHistoryTab = () => {
                     {renderStatusBadge(item.status)}
                   </div>
                   <div className="text-xs text-slate-500 flex flex-wrap justify-between gap-2">
-                    <span>{item.deviceInfo || "Không rõ"}</span>
+                    <span>{item.deviceInfo || t("admin.unknown")}</span>
                     <span className="font-mono">{item.ipAddress || "-"}</span>
                   </div>
                   <div className="text-[11px] text-slate-400 flex justify-between gap-2">
-                    <span>{item.failureReason || "Đăng nhập hợp lệ"}</span>
+                    <span>{item.failureReason || t("admin.validLogin")}</span>
                     <span>{format(new Date(item.createdAt), "dd/MM HH:mm", { locale: vi })}</span>
                   </div>
                 </div>
@@ -359,7 +361,7 @@ const LoginHistoryTab = () => {
         {totalPages > 1 && (
           <div className="flex items-center justify-between p-4 border-t border-slate-100 dark:border-slate-700">
             <span className="text-xs text-slate-500">
-              Tổng <strong>{totalElements}</strong> bản ghi
+              {t("admin.total")} <strong>{totalElements}</strong> {t("admin.records")}
             </span>
             <div className="flex items-center gap-2">
               <button
@@ -368,10 +370,10 @@ const LoginHistoryTab = () => {
                 onClick={() => setPage((p) => Math.max(0, p - 1))}
                 className="btn btn-xs btn-outline border-[#0EA5E9] text-[#0EA5E9] hover:bg-[#0EA5E9] hover:text-white hover:border-[#0EA5E9]"
               >
-                Trước
+                {t("admin.previous")}
               </button>
               <span className="text-xs font-semibold">
-                Trang {page + 1} / {totalPages}
+                {t("admin.page")} {page + 1} / {totalPages}
               </span>
               <button
                 type="button"
@@ -379,7 +381,7 @@ const LoginHistoryTab = () => {
                 onClick={() => setPage((p) => Math.min(totalPages - 1, p + 1))}
                 className="btn btn-xs btn-outline border-[#0EA5E9] text-[#0EA5E9] hover:bg-[#0EA5E9] hover:text-white hover:border-[#0EA5E9]"
               >
-                Sau
+                {t("admin.next")}
               </button>
             </div>
           </div>
