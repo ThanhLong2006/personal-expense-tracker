@@ -1,5 +1,5 @@
 const DEVELOPMENT_API_URL = 'http://localhost:8085/api'
-const PRODUCTION_API_URL = 'https://sides-conservation-specials-trembl.trycloudflare.com'
+const PRODUCTION_API_URL = 'https://affairs-creative-souls-chris.trycloudflare.com'
 
 export const normalizeApiBaseUrl = (value: string): string => {
   const trimmedValue = value.trim().replace(/\/+$/, '')
